@@ -415,6 +415,8 @@ export default function TreeDetailPage() {
     const invalidateReminderQueries = () => {
       queryClient.invalidateQueries({ queryKey: ["/api/trees", tree.id, "timeline"] });
       queryClient.invalidateQueries({ queryKey: ["/api/trees", tree.id, "reminders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/trees", tree.id, "logs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders/upcoming"] });
     };
 
     if (event.recurring) {
@@ -440,6 +442,7 @@ export default function TreeDetailPage() {
             },
           }, {
             onSuccess: invalidateReminderQueries,
+            onError: invalidateReminderQueries,
           });
         },
       });
