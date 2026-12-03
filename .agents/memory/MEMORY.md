@@ -6,3 +6,4 @@
 - [Bonsai showcase audience](bonsai-showcase-audience.md) — represent early development and everyday trees so beginners do not feel a bonsai must be finished to belong.
 - [Bonsai health and dormancy](bonsai-health-and-dormancy.md) — track seasonal dormancy separately from the tree's health status.
 - [OpenAPI UUID schemas and Zod 3](openapi-zod-uuid-compatibility.md) — keep UUID formats in the contract; adapt only Orval's Zod output to Zod 3.
+- [Parked mobile Expo versions](parked-mobile-expo-versions.md) — do not update Expo package versions unless the user resumes that work.
