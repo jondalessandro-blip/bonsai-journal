@@ -73,7 +73,7 @@ describe("Care Calendar roadmap tab", () => {
     });
     const initialLinks = screen.getAllByRole("link", { name: "View my trees in this stage" });
     expect(initialLinks.length).toBeGreaterThan(0);
-    expect(initialLinks.every((link) => link.getAttribute("href") === "/?stage=Establishment")).toBe(true);
+    expect(initialLinks.every((link) => link.getAttribute("href") === "/?stage=Establishment&roadmap=1")).toBe(true);
 
     await user.click(screen.getByRole("button", {
       name: "Stage 4 of 4: Ramification & Refinement",
@@ -81,7 +81,7 @@ describe("Care Calendar roadmap tab", () => {
     const refinementLinks = screen.getAllByRole("link", { name: "View my trees in this stage" });
     expect(refinementLinks.length).toBeGreaterThan(0);
     expect(refinementLinks.every((link) =>
-      link.getAttribute("href") === "/?stage=Ramification%20%26%20Refinement",
+      link.getAttribute("href") === "/?stage=Ramification%20%26%20Refinement&roadmap=4",
     )).toBe(true);
     expect(listTrees).toHaveBeenCalledWith({ limit: 200, offset: 0 });
   });

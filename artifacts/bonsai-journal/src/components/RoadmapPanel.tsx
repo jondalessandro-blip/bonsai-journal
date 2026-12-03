@@ -118,7 +118,7 @@ function StageDetails({
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Button asChild size="sm">
-              <Link href={`/?stage=${encodeURIComponent(stage.stageValue)}`}>
+              <Link href={`/?stage=${encodeURIComponent(stage.stageValue)}&roadmap=${stage.stage}`}>
                 View my trees in this stage
               </Link>
             </Button>

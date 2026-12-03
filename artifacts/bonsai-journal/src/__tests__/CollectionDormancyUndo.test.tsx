@@ -123,6 +123,43 @@ afterEach(() => {
 });
 
 describe("collection bulk dormancy Undo", () => {
+  it("returns to the selected roadmap stage and can dismiss the return link", async () => {
+    const user = userEvent.setup();
+    const routing = memoryLocation({ path: "/?roadmap=2", record: true });
+    render(
+      <QueryClientProvider client={client}>
+        <Router hook={routing.hook}>
+          <CollectionPage />
+        </Router>
+        <Toaster />
+      </QueryClientProvider>,
+    );
+
+    const backLink = screen.getByRole("link", { name: "Back to Roadmap" });
+    expect(backLink).toHaveAttribute("href", "/calendar?tab=roadmap&stage=2");
+
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+
+    expect(screen.queryByRole("link", { name: "Back to Roadmap" })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(routing.history?.at(-1)).not.toContain("roadmap=");
+    });
+  });
+
+  it("does not show a roadmap return link without the roadmap parameter", () => {
+    const routing = memoryLocation({ path: "/", record: true });
+    render(
+      <QueryClientProvider client={client}>
+        <Router hook={routing.hook}>
+          <CollectionPage />
+        </Router>
+        <Toaster />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.queryByRole("link", { name: "Back to Roadmap" })).not.toBeInTheDocument();
+  });
+
   it("shows Undo after a bulk action and submits the server-provided restore data", async () => {
     const user = userEvent.setup();
     const routing = memoryLocation({ path: "/", record: true });

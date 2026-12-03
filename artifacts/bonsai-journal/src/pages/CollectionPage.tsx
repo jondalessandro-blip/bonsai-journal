@@ -17,7 +17,7 @@ import {
 import { UpcomingCarePanel } from "@/components/UpcomingCarePanel";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Search, Leaf, Tag, Check, Loader2, X, FilterX, Filter, ChevronDown, HelpCircle, Snowflake } from "lucide-react";
+import { Plus, Search, Leaf, Tag, Check, Loader2, X, FilterX, Filter, ChevronDown, HelpCircle, Snowflake, ArrowLeft } from "lucide-react";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Link, useSearch, useLocation } from "wouter";
 import { format } from "date-fns";
@@ -91,6 +91,10 @@ export default function CollectionPage() {
   const { toast } = useToast();
 
   const [search, setSearch] = useState(() => new URLSearchParams(searchString).get("search") ?? "");
+  const [roadmapStage, setRoadmapStage] = useState<number | null>(() => {
+    const stage = new URLSearchParams(searchString).get("roadmap");
+    return stage !== null && /^[1-4]$/.test(stage) ? Number(stage) : null;
+  });
   const [debouncedSearch, setDebouncedSearch] = useState(() => new URLSearchParams(searchString).get("search") ?? "");
   const [climateFilter, setClimateFilter] = useState<FilterState>(() => deriveFilterState(new URLSearchParams(searchString), "climate"));
   const [foliageFilter, setFoliageFilter] = useState<FilterState>(() => deriveFilterState(new URLSearchParams(searchString), "foliage"));
@@ -137,9 +141,10 @@ export default function CollectionPage() {
     if (dormancyFilter !== "all") params.set("dormancy", dormancyFilter);
     if (selectedTags.length > 0) params.set("tags", selectedTags.join(","));
     if (tagsMode === "any") params.set("tagsMode", "any");
+    if (roadmapStage !== null) params.set("roadmap", String(roadmapStage));
     const qs = params.toString();
     setLocation(qs ? "/?" + qs : "/", { replace: false });
-  }, [debouncedSearch, climateFilter, foliageFilter, stageFilter, statusFilter, dormancyFilter, selectedTags, tagsMode]);
+  }, [debouncedSearch, climateFilter, foliageFilter, stageFilter, statusFilter, dormancyFilter, selectedTags, tagsMode, roadmapStage]);
 
   // Master tag list — seeded with DEFAULT_TAGS so they appear in the filter even before
   // any tree uses them; only ever grows so the popover stays complete while a filter is active
@@ -289,8 +294,9 @@ export default function CollectionPage() {
     if (dormancyFilter !== "all") params.set("dormancy", dormancyFilter);
     if (selectedTags.length > 0) params.set("tags", selectedTags.join(","));
     if (tagsMode === "any") params.set("tagsMode", "any");
+    if (roadmapStage !== null) params.set("roadmap", String(roadmapStage));
     return params.toString();
-  }, [debouncedSearch, climateFilter, foliageFilter, stageFilter, statusFilter, dormancyFilter, selectedTags, tagsMode]);
+  }, [debouncedSearch, climateFilter, foliageFilter, stageFilter, statusFilter, dormancyFilter, selectedTags, tagsMode, roadmapStage]);
 
   const {
     data,
@@ -482,6 +488,33 @@ export default function CollectionPage() {
 
       {reminders && reminders.length > 0 && (
         <UpcomingCarePanel reminders={reminders} />
+      )}
+
+      {roadmapStage !== null && (
+        <div className="-mb-5 flex items-center gap-1">
+          <Link href={`/calendar?tab=roadmap&stage=${roadmapStage}`}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="px-2 sm:px-3"
+              aria-label="Back to Roadmap"
+              title="Back to Roadmap"
+            >
+              <ArrowLeft aria-hidden="true" className="h-4 w-4 sm:mr-1.5" />
+              <span className="hidden sm:inline">Back to Roadmap</span>
+            </Button>
+          </Link>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 shrink-0"
+            aria-label="Dismiss"
+            onClick={() => setRoadmapStage(null)}
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+          </Button>
+        </div>
       )}
 
       {/* Header */}
