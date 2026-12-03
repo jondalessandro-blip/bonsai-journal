@@ -486,12 +486,8 @@ export default function CollectionPage() {
       }`}
     >
 
-      {reminders && reminders.length > 0 && (
-        <UpcomingCarePanel reminders={reminders} />
-      )}
-
       {roadmapStage !== null && (
-        <div className="-mb-5 flex items-center gap-1">
+        <div className="flex items-center gap-1">
           <Link href={`/calendar?tab=roadmap&stage=${roadmapStage}`}>
             <Button
               variant="ghost"
@@ -501,7 +497,7 @@ export default function CollectionPage() {
               title="Back to Roadmap"
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4 sm:mr-1.5" />
-              <span className="hidden sm:inline">Back to Roadmap</span>
+              <span>Back to Roadmap</span>
             </Button>
           </Link>
           <Button
@@ -515,6 +511,10 @@ export default function CollectionPage() {
             <X aria-hidden="true" className="h-4 w-4" />
           </Button>
         </div>
+      )}
+
+      {reminders && reminders.length > 0 && (
+        <UpcomingCarePanel reminders={reminders} />
       )}
 
       {/* Header */}
