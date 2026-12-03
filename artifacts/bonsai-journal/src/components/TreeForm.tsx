@@ -31,7 +31,7 @@ import {
   type SpeciesTreeInput,
 } from "@/lib/speciesMatcher";
 
-const BONSAI_STAGES = [
+export const BONSAI_STAGES = [
   "Establishment",
   "Trunk Development",
   "Primary Branch Development",

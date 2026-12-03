@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/tabs";
 import { getMonthlyGuide } from "@/lib/monthlyGuide";
 import { MonthlyGuidePanel } from "@/components/MonthlyGuidePanel";
+import { RoadmapPanel } from "@/components/RoadmapPanel";
 
 const zones = zonesJson as Zone[];
 const groups = groupsJson as unknown as Group[];
@@ -147,26 +148,46 @@ export default function CalendarPage() {
 
   const currentMonth = new Date().getMonth() + 1;
   const searchParams = new URLSearchParams(search);
-  const activeTab = searchParams.get("tab") === "guide" ? "guide" : "calendar";
+  const tabParam = searchParams.get("tab");
+  const activeTab =
+    tabParam === "guide" || tabParam === "roadmap" ? tabParam : "calendar";
   const monthParam = searchParams.get("month");
   const selectedMonth =
     monthParam !== null && /^(?:[1-9]|1[0-2])$/.test(monthParam)
       ? Number(monthParam)
       : currentMonth;
+  const stageParam = searchParams.get("stage");
+  const selectedStage =
+    stageParam !== null && /^[1-4]$/.test(stageParam)
+      ? Number(stageParam)
+      : 1;
 
-  const calendarHref = (tab: string, month = selectedMonth) => {
+  const calendarHref = (
+    tab: string,
+    month = selectedMonth,
+    stage = selectedStage,
+  ) => {
     const params = new URLSearchParams(search);
-    if (tab === "guide") {
-      params.set("tab", "guide");
-    } else {
+    if (tab === "calendar") {
       params.delete("tab");
+    } else {
+      params.set("tab", tab);
     }
     params.set("month", String(month));
+    if (tab === "roadmap" && stage !== 1) {
+      params.set("stage", String(stage));
+    } else {
+      params.delete("stage");
+    }
     return `${location}?${params.toString()}`;
   };
 
-  const changeCalendarView = (tab: string, month = selectedMonth) => {
-    setLocation(calendarHref(tab, month), { replace: true });
+  const changeCalendarView = (
+    tab: string,
+    month = selectedMonth,
+    stage = selectedStage,
+  ) => {
+    setLocation(calendarHref(tab, month, stage), { replace: true });
   };
 
   const handleGroupChange = (groupId: string, checked: boolean) => {
@@ -185,17 +206,27 @@ export default function CalendarPage() {
         <p className="max-w-3xl text-muted-foreground">
           {activeTab === "guide"
             ? "General month-by-month guidance for cold-winter climates. Timing varies with your region and the season, so always go by what your trees are actually doing."
-            : "These are typical timings for your climate zone. Dates are approximate, so always go by what your tree is actually doing."}
+            : activeTab === "roadmap"
+              ? "The long view of growing a bonsai, in four stages. Every tree moves at its own pace, so use this as a guide to where your tree is and what comes next."
+              : "These are typical timings for your climate zone. Dates are approximate, so always go by what your tree is actually doing."}
         </p>
       </header>
 
-      <Tabs value={activeTab} onValueChange={changeCalendarView}>
+      <Tabs
+        value={activeTab}
+        onValueChange={(tab) =>
+          changeCalendarView(tab, selectedMonth, selectedStage)
+        }
+      >
         <TabsList aria-label="Care calendar views">
           <TabsTrigger value="calendar" data-testid="tab-calendar">
             Calendar
           </TabsTrigger>
           <TabsTrigger value="guide" data-testid="tab-monthly-guide">
             Monthly Guide
+          </TabsTrigger>
+          <TabsTrigger value="roadmap" data-testid="tab-roadmap">
+            Roadmap
           </TabsTrigger>
         </TabsList>
 
@@ -477,6 +508,16 @@ export default function CalendarPage() {
             selectedMonth={selectedMonth}
             currentMonth={currentMonth}
             onMonthChange={(month) => changeCalendarView("guide", month)}
+          />
+        </TabsContent>
+        <TabsContent value="roadmap" className="mt-6">
+          <RoadmapPanel
+            selectedStage={selectedStage}
+            currentMonth={currentMonth}
+            calendarHref={calendarHref}
+            onStageChange={(stage) =>
+              changeCalendarView("roadmap", selectedMonth, stage)
+            }
           />
         </TabsContent>
       </Tabs>

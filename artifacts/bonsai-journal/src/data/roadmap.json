@@ -1,0 +1,96 @@
+{
+  "stages": [
+    {
+      "stage": 1,
+      "stageValue": "Establishment",
+      "title": "Establishment",
+      "blurb": "Start with the right material and establish strong roots.",
+      "time": "usually 1 to 2 growing seasons",
+      "aim": "A healthy, vigorous tree with a settled root system. Nothing else matters until this is in place.",
+      "steps": [
+        "Choose good material: nursery stock, cuttings, air layers, seed or collected trees.",
+        "Look for a solid root flare (nebari) and interesting low movement.",
+        "Trim taproots and encourage roots that spread out sideways."
+      ],
+      "mistakes": [
+        "Styling a tree that has just been collected or repotted.",
+        "Moving it into a small bonsai pot too early."
+      ],
+      "ready": "It is pushing strong new growth and roots are filling the container.",
+      "app": [
+        "Add Tree, with species suggestions, to start its record.",
+        "Take a first progression photo as your baseline.",
+        "Set Development Stage to Establishment."
+      ]
+    },
+    {
+      "stage": 2,
+      "stageValue": "Trunk Development",
+      "title": "Trunk Development",
+      "blurb": "Build girth, taper and a solid root base.",
+      "time": "often 2 to 5 years or more",
+      "aim": "A trunk with the thickness, taper and movement you want, sitting on a radial root base.",
+      "steps": [
+        "Let it grow freely; sacrifice branches thicken the trunk below them.",
+        "Wire for movement, or trunk-chop to build taper.",
+        "At repotting, remove circling and downward roots to shape the root pad."
+      ],
+      "mistakes": [
+        "Pruning too often, which slows thickening.",
+        "Leaving wire on until it bites into the bark."
+      ],
+      "ready": "The trunk is close to its final thickness and the taper looks right to you.",
+      "app": [
+        "Photograph from the same angle each season to see girth change.",
+        "Log chops and repots so you know when the last big work was done.",
+        "A recurring reminder to check wire for biting."
+      ]
+    },
+    {
+      "stage": 3,
+      "stageValue": "Primary Branch Development",
+      "title": "Primary Branch Development",
+      "blurb": "Create the framework of your design.",
+      "time": "often 2 to 4 years",
+      "aim": "The main branches chosen, placed and holding the silhouette of your design.",
+      "steps": [
+        "Keep branches that follow the trunk’s lines; remove the rest over time.",
+        "Wire and position to set the silhouette and let light reach inside.",
+        "Make clean cuts and help larger wounds callus over."
+      ],
+      "mistakes": [
+        "Keeping too many branches at the same height.",
+        "Heavy wiring on a weak tree."
+      ],
+      "ready": "The main branches hold their position without wire.",
+      "app": [
+        "Log wiring, with a reminder to check and remove it.",
+        "Photo notes to track how large cuts are healing.",
+        "Compare progression photos side by side."
+      ]
+    },
+    {
+      "stage": 4,
+      "stageValue": "Ramification & Refinement",
+      "title": "Ramification & Refinement",
+      "blurb": "Perfect the details and maintain your tree.",
+      "time": "ongoing, for the life of the tree",
+      "aim": "Fine twigs, compact foliage and a tree that looks at home in its bonsai pot.",
+      "steps": [
+        "Prune back to build fine twigs and shorter spaces between leaves.",
+        "Move to a shallower bonsai pot once the structure is ready.",
+        "Follow the seasons: adjust pruning, feeding and repotting to your climate."
+      ],
+      "mistakes": [
+        "Pinching or pruning a tree that is not vigorous enough.",
+        "Repotting more often than the tree needs."
+      ],
+      "ready": "There is no next stage. Refinement continues each year.",
+      "app": [
+        "Care Calendar and Monthly Guide for seasonal timing.",
+        "Recurring reminders and daily notifications for routine care.",
+        "Status Change logs to record health over the years."
+      ]
+    }
+  ]
+}
