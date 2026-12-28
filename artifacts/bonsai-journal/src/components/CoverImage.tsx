@@ -50,6 +50,7 @@ export function CoverImage({
       )}
       {mode === "portrait" ? (
         <div
+          data-cover-frame
           data-testid="cover-image-frame"
           className="absolute left-1/2 top-0 h-full aspect-[3/4] -translate-x-1/2 overflow-hidden"
         >

@@ -1,8 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { CoverPosition } from "@/lib/coverPosition";
 
 // ---------------------------------------------------------------------------
 // Mocks — must be hoisted before any imports that transitively pull them in.
@@ -86,6 +85,30 @@ const {
   },
 }));
 
+function stubImageDimensions(width: number, height: number, willLoad = true) {
+  class MockImage {
+    naturalWidth = width;
+    naturalHeight = height;
+    complete = false;
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+
+    set src(_url: string) {
+      if (!willLoad) return;
+      queueMicrotask(() => {
+        this.complete = true;
+        this.onload?.();
+      });
+    }
+  }
+
+  vi.stubGlobal("Image", MockImage);
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 // Mock the entire api-client-react so no real HTTP calls are made.
 vi.mock("@workspace/api-client-react", () => {
   return {
@@ -123,17 +146,13 @@ function makeClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
-function renderGallery(
-  treePhotoUrl?: string | null,
-  coverPosition?: CoverPosition | null,
-) {
+function renderGallery(treePhotoUrl?: string | null) {
   const client = makeClient();
   return render(
     <QueryClientProvider client={client}>
       <ProgressionGallery
         treeId="tree-abc"
         treePhotoUrl={treePhotoUrl}
-        coverPosition={coverPosition}
       />
     </QueryClientProvider>,
   );
@@ -405,6 +424,7 @@ describe("ProgressionGallery — photo upload flow", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    stubImageDimensions(1600, 900);
     // Default: upload succeeds with both medium and thumb URLs.
     mockUploadPhoto.mockResolvedValue(uploadResult);
     // Default: createPhoto.mutate calls onSuccess immediately.
@@ -441,7 +461,7 @@ describe("ProgressionGallery — photo upload flow", () => {
     );
   });
 
-  it("calls updateTree.mutate with correct photoUrl and coverThumb to promote the cover", async () => {
+  it("uses a wide cover frame when a wide upload is promoted", async () => {
     renderGallery();
 
     const fileInput = document.querySelector(
@@ -459,7 +479,13 @@ describe("ProgressionGallery — photo upload flow", () => {
       data: {
         photoUrl: uploadResult.serveUrl,
         coverThumb: uploadResult.thumbUrl,
-        coverPosition: { x: 50, y: 50, zoom: 1 },
+        coverPosition: {
+          x: 50,
+          y: 50,
+          zoom: 1,
+          frame: "landscape",
+          fit: false,
+        },
       },
     }, expect.any(Object));
   });
@@ -492,7 +518,13 @@ describe("ProgressionGallery — photo upload flow", () => {
       data: {
         photoUrl: uploadResult.serveUrl,
         coverThumb: null,
-        coverPosition: { x: 50, y: 50, zoom: 1 },
+        coverPosition: {
+          x: 50,
+          y: 50,
+          zoom: 1,
+          frame: "landscape",
+          fit: false,
+        },
       },
     }, expect.any(Object));
   });
@@ -519,6 +551,7 @@ describe("ProgressionGallery — photo upload flow", () => {
 describe("ProgressionGallery — cover selection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    stubImageDimensions(1600, 900);
     mockUpdateTreeMutate.mockImplementation(
       (_vars: unknown, opts: { onSuccess?: () => void }) => {
         opts?.onSuccess?.();
@@ -526,15 +559,10 @@ describe("ProgressionGallery — cover selection", () => {
     );
   });
 
-  it("resets the focal point for a new cover while preserving frame and fit", async () => {
+  it("uses a portrait frame for a tall photo and resets its position", async () => {
     const user = userEvent.setup();
-    renderGallery(undefined, {
-      x: 20,
-      y: 30,
-      zoom: 2,
-      frame: "portrait",
-      fit: true,
-    });
+    stubImageDimensions(900, 1400);
+    renderGallery();
 
     await user.click(screen.getByRole("button", { name: /set as cover/i }));
 
@@ -544,13 +572,7 @@ describe("ProgressionGallery — cover selection", () => {
         data: {
           photoUrl: "https://example.com/photo.jpg",
           coverThumb: null,
-          coverPosition: {
-            x: 50,
-            y: 50,
-            zoom: 1,
-            frame: "portrait",
-            fit: true,
-          },
+          coverPosition: { x: 50, y: 50, zoom: 1, frame: "portrait", fit: false },
         },
       },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
@@ -561,6 +583,39 @@ describe("ProgressionGallery — cover selection", () => {
     expect(mockInvalidateQueries).toHaveBeenCalledWith({
       queryKey: ["/api/trees"],
     });
+  });
+
+  it("uses landscape if the photo dimensions cannot be read within three seconds", async () => {
+    vi.useFakeTimers();
+    try {
+      stubImageDimensions(0, 0, false);
+      renderGallery();
+
+      fireEvent.click(screen.getByRole("button", { name: /set as cover/i }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3000);
+      });
+
+      expect(mockUpdateTreeMutate).toHaveBeenCalledWith(
+        {
+          id: "tree-abc",
+          data: {
+            photoUrl: "https://example.com/photo.jpg",
+            coverThumb: null,
+            coverPosition: {
+              x: 50,
+              y: 50,
+              zoom: 1,
+              frame: "landscape",
+              fit: false,
+            },
+          },
+        },
+        expect.objectContaining({ onSuccess: expect.any(Function) }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("marks the selected photo as the current cover", () => {

@@ -20,7 +20,12 @@ function clamp(v: number, lo: number, hi: number) {
 
 function normalizePosition(serverPos: CoverPosition | null | undefined): CoverPosition {
   const position = serverPos ? { ...DEFAULT_POS, ...serverPos } : DEFAULT_POS;
-  return { ...position, zoom: Math.max(position.zoom, MIN_ZOOM) };
+  return {
+    ...position,
+    zoom: Math.max(position.zoom, MIN_ZOOM),
+    frame: position.frame ?? "landscape",
+    fit: position.fit ?? false,
+  };
 }
 
 interface Props {
@@ -120,7 +125,16 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
     setDraft(d => ({ ...d, ...preset }));
   };
 
+  const selectFrame = (frame: "portrait" | "landscape") => {
+    setDraft(d => ({ ...d, frame, fit: false }));
+  };
+
+  const toggleFit = () => {
+    setDraft(d => ({ ...d, fit: !d.fit }));
+  };
+
   const adjustZoom = (change: number) => {
+    if (draft.fit) return;
     setDraft(d => ({
       ...d,
       zoom: clamp(Number((d.zoom + change).toFixed(2)), MIN_ZOOM, MAX_ZOOM),
@@ -129,7 +143,7 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
 
   // Pointer drag
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isEditing) return;
+    if (!isEditing || draft.fit) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     isDragging.current = true;
     dragAnchor.current = {
@@ -138,25 +152,30 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
       posX: draft.x,
       posY: draft.y,
     };
-  }, [isEditing, draft.zoom, draft.x, draft.y]);
+  }, [isEditing, draft.fit, draft.x, draft.y]);
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isEditing || !isDragging.current || !dragAnchor.current) return;
+    if (!isEditing || draft.fit || !isDragging.current || !dragAnchor.current) return;
     const container = containerRef.current;
     if (!container) return;
     // Capture ref values before entering the async state updater
     const anchor = dragAnchor.current;
-    const { width } = container.getBoundingClientRect();
+    const photoBox =
+      container.querySelector<HTMLElement>("[data-cover-frame]") ??
+      container;
+    const { width, height } = photoBox.getBoundingClientRect();
     const dx = e.clientX - anchor.clientX;
     const dy = e.clientY - anchor.clientY;
-    // Full container-width drag = 100 units of change at zoom=1
-    const sens = 100 / Math.max(width, 1) / Math.max(draft.zoom, 1);
+    // Scale each axis against the visible photo box so portrait and landscape
+    // covers respond consistently to the same pointer movement.
+    const sensX = 100 / Math.max(width, 1) / Math.max(draft.zoom, 1);
+    const sensY = 100 / Math.max(height, 1) / Math.max(draft.zoom, 1);
     setDraft(d => ({
       ...d,
-      x: clamp(anchor.posX - dx * sens, 0, 100),
-      y: clamp(anchor.posY - dy * sens, 0, 100),
+      x: clamp(anchor.posX - dx * sensX, 0, 100),
+      y: clamp(anchor.posY - dy * sensY, 0, 100),
     }));
-  }, [isEditing, draft.zoom]);
+  }, [isEditing, draft.fit, draft.zoom]);
 
   const onPointerUp = useCallback(() => {
     isDragging.current = false;
@@ -190,7 +209,7 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
         ref={containerRef}
         className={[
           "absolute inset-0 select-none touch-none",
-          isEditing ? "cursor-grab active:cursor-grabbing" : "",
+          isEditing && !draft.fit ? "cursor-grab active:cursor-grabbing" : "",
         ].join(" ")}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -217,7 +236,7 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
       />
 
       {/* Drag hint badge */}
-      {isEditing && (
+      {isEditing && !draft.fit && (
         <div className="absolute top-3 left-1/2 -translate-x-1/2 pointer-events-none z-10">
           <span className="bg-black/65 backdrop-blur-sm text-white text-xs font-medium rounded-full px-3 py-1 shadow">
             Drag to reposition
@@ -234,13 +253,57 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
                 {saveError}
               </p>
             )}
+            <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Cover display">
+              <button
+                type="button"
+                aria-pressed={draft.frame === "portrait" && !draft.fit}
+                data-testid="button-cover-portrait"
+                onClick={() => selectFrame("portrait")}
+                className={[
+                  "min-w-0 rounded-lg px-2 py-2 text-[11px] font-medium leading-tight transition-colors",
+                  draft.frame === "portrait" && !draft.fit
+                    ? "bg-primary text-primary-foreground shadow"
+                    : "bg-black/65 text-white/85 hover:bg-black/80",
+                ].join(" ")}
+              >
+                Portrait
+              </button>
+              <button
+                type="button"
+                aria-pressed={draft.frame === "landscape" && !draft.fit}
+                data-testid="button-cover-landscape"
+                onClick={() => selectFrame("landscape")}
+                className={[
+                  "min-w-0 rounded-lg px-2 py-2 text-[11px] font-medium leading-tight transition-colors",
+                  draft.frame === "landscape" && !draft.fit
+                    ? "bg-primary text-primary-foreground shadow"
+                    : "bg-black/65 text-white/85 hover:bg-black/80",
+                ].join(" ")}
+              >
+                Landscape
+              </button>
+              <button
+                type="button"
+                aria-pressed={draft.fit}
+                data-testid="button-cover-fit"
+                onClick={toggleFit}
+                className={[
+                  "min-w-0 rounded-lg px-2 py-2 text-[11px] font-medium leading-tight transition-colors",
+                  draft.fit
+                    ? "bg-primary text-primary-foreground shadow"
+                    : "bg-black/65 text-white/85 hover:bg-black/80",
+                ].join(" ")}
+              >
+                Fit whole photo
+              </button>
+            </div>
             {/* Zoom row */}
             <div className="flex items-center gap-2 bg-black/65 backdrop-blur-sm rounded-xl px-3 py-2">
               <button
                 type="button"
                 aria-label="Zoom out"
                 data-testid="button-zoom-out"
-                disabled={draft.zoom <= MIN_ZOOM}
+                disabled={draft.fit || draft.zoom <= MIN_ZOOM}
                 onClick={() => adjustZoom(-0.25)}
                 className="shrink-0 text-white/80 disabled:opacity-40"
               >
@@ -251,7 +314,10 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
                 max={MAX_ZOOM}
                 step={0.05}
                 value={[draft.zoom]}
-                onValueChange={([v]) => setDraft(d => ({ ...d, zoom: v }))}
+                disabled={draft.fit}
+                onValueChange={([v]) => {
+                  if (!draft.fit) setDraft(d => ({ ...d, zoom: v }));
+                }}
                 data-testid="slider-cover-zoom"
                 className="flex-1"
               />
@@ -259,7 +325,7 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
                 type="button"
                 aria-label="Zoom in"
                 data-testid="button-zoom-in"
-                disabled={draft.zoom >= MAX_ZOOM}
+                disabled={draft.fit || draft.zoom >= MAX_ZOOM}
                 onClick={() => adjustZoom(0.25)}
                 className="shrink-0 text-white/80 disabled:opacity-40"
               >
@@ -276,21 +342,26 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
             {/* Presets + actions */}
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
+                type="button"
                 onClick={() => applyPreset({ y: 75 })}
-                className="text-xs bg-black/65 backdrop-blur-sm text-white rounded-lg px-2.5 py-1.5 hover:bg-black/80 transition-colors font-medium"
+                disabled={draft.fit}
+                className="text-xs bg-black/65 backdrop-blur-sm text-white rounded-lg px-2.5 py-1.5 hover:bg-black/80 transition-colors font-medium disabled:cursor-not-allowed disabled:opacity-40"
                 title="Focus on Nebari"
               >
                 🌿 Nebari
               </button>
               <button
+                type="button"
                 onClick={() => applyPreset({ y: 25 })}
-                className="text-xs bg-black/65 backdrop-blur-sm text-white rounded-lg px-2.5 py-1.5 hover:bg-black/80 transition-colors font-medium"
+                disabled={draft.fit}
+                className="text-xs bg-black/65 backdrop-blur-sm text-white rounded-lg px-2.5 py-1.5 hover:bg-black/80 transition-colors font-medium disabled:cursor-not-allowed disabled:opacity-40"
                 title="Focus on Apex"
               >
                 ☁️ Apex
               </button>
               <button
-                onClick={() => applyPreset({ zoom: 1, x: 50, y: 50 })}
+                type="button"
+                onClick={() => applyPreset({ zoom: 1, x: 50, y: 50, fit: false })}
                 className="text-xs bg-black/65 backdrop-blur-sm text-white rounded-lg px-2.5 py-1.5 hover:bg-black/80 transition-colors font-medium"
                 data-testid="button-reset-cover-position"
                 title="Reset cover position"

@@ -1020,11 +1020,7 @@ export default function TreeDetailPage() {
 
           {/* Progression gallery — below the name/notes, full right-col width */}
           <div className="pt-2">
-            <ProgressionGallery
-              treeId={tree.id}
-              treePhotoUrl={tree.photoUrl}
-              coverPosition={tree.coverPosition}
-            />
+            <ProgressionGallery treeId={tree.id} treePhotoUrl={tree.photoUrl} />
           </div>
 
           <div className="space-y-6 pt-6 border-t">

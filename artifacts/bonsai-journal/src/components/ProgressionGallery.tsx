@@ -20,10 +20,8 @@ import {
 } from "@workspace/api-client-react";
 import type { TreePhoto } from "@workspace/api-client-react";
 import { usePhotoUpload } from "@/hooks/use-photo-upload";
-import {
-  resetCoverPosition,
-  type CoverPosition,
-} from "@/lib/coverPosition";
+import type { CoverPosition } from "@/lib/coverPosition";
+import { readCoverFrame, type CoverFrame } from "@/lib/coverFrame";
 import { Lightbox } from "@/components/Lightbox";
 import { Button } from "@/components/ui/button";
 import { useNavigationGuard } from "@/hooks/use-navigation-guard";
@@ -32,12 +30,16 @@ import { UnsavedChangesDialog } from "@/components/UnsavedChangesDialog";
 interface Props {
   treeId: string;
   treePhotoUrl?: string | null;
-  coverPosition?: CoverPosition | null;
 }
 
-export function ProgressionGallery({ treeId, treePhotoUrl, coverPosition }: Props) {
+function coverPositionForFrame(frame: CoverFrame): CoverPosition {
+  return { x: 50, y: 50, zoom: 1, frame, fit: false };
+}
+
+export function ProgressionGallery({ treeId, treePhotoUrl }: Props) {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const coverSelectionRequest = useRef(0);
 
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -106,10 +108,13 @@ export function ProgressionGallery({ treeId, treePhotoUrl, coverPosition }: Prop
         { onSuccess: invalidate },
       );
 
+      const requestId = ++coverSelectionRequest.current;
+      const frame = await readCoverFrame(result.serveUrl);
+      if (requestId !== coverSelectionRequest.current) return;
+
       // Auto-promote to cover: new upload immediately becomes the top-of-record
       // hero AND the collection gallery thumbnail — no manual "Save Position" needed.
-      // Reset the focal point because it belongs to the previous cover image.
-      const defaultCoverPosition = resetCoverPosition(coverPosition);
+      const defaultCoverPosition = coverPositionForFrame(frame);
       updateTree.mutate(
         {
           id: treeId,
@@ -183,8 +188,11 @@ export function ProgressionGallery({ treeId, treePhotoUrl, coverPosition }: Prop
     );
   };
 
-  const handleSetCover = (photo: TreePhoto) => {
-    const defaultCoverPosition = resetCoverPosition(coverPosition);
+  const handleSetCover = async (photo: TreePhoto) => {
+    const requestId = ++coverSelectionRequest.current;
+    const frame = await readCoverFrame(photo.photoUrl);
+    if (requestId !== coverSelectionRequest.current) return;
+    const defaultCoverPosition = coverPositionForFrame(frame);
 
     updateTree.mutate(
       {
@@ -366,7 +374,7 @@ export function ProgressionGallery({ treeId, treePhotoUrl, coverPosition }: Prop
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleSetCover(photo);
+                          void handleSetCover(photo);
                         }}
                         disabled={updateTree.isPending || treePhotoUrl === photo.photoUrl}
                         className={[

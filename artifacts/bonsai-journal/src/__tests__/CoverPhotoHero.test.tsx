@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { CoverPosition } from "@/lib/coverPosition";
@@ -113,6 +113,144 @@ describe("CoverPhotoHero zoom controls", () => {
     });
   });
 
+  it("switches between portrait, landscape, and fit with accessible active states", async () => {
+    const user = userEvent.setup();
+    renderHero({
+      serverCoverPosition: { x: 40, y: 60, zoom: 1.5 },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Reposition" }));
+    const portraitButton = screen.getByRole("button", { name: "Portrait" });
+    const landscapeButton = screen.getByRole("button", { name: "Landscape" });
+    const fitButton = screen.getByRole("button", { name: "Fit whole photo" });
+
+    expect(landscapeButton).toHaveAttribute("aria-pressed", "true");
+    expect(portraitButton).toHaveAttribute("aria-pressed", "false");
+    expect(fitButton).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("cover-photo-hero")).toHaveClass("aspect-[4/3]");
+
+    await user.click(portraitButton);
+    expect(portraitButton).toHaveAttribute("aria-pressed", "true");
+    expect(fitButton).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("cover-photo-hero")).toHaveClass("aspect-[3/4]");
+    expect(screen.getByTestId("cover-image")).toHaveAttribute("data-cover-mode", "portrait");
+
+    await user.click(fitButton);
+    expect(fitButton).toHaveAttribute("aria-pressed", "true");
+    expect(portraitButton).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("cover-photo-hero")).toHaveClass("aspect-[3/4]");
+    expect(screen.getByTestId("cover-image")).toHaveAttribute("data-cover-mode", "fit");
+
+    await user.click(fitButton);
+    expect(fitButton).toHaveAttribute("aria-pressed", "false");
+    expect(portraitButton).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("cover-image")).toHaveAttribute("data-cover-mode", "portrait");
+
+    await user.click(landscapeButton);
+    expect(landscapeButton).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("cover-photo-hero")).toHaveClass("aspect-[4/3]");
+    expect(screen.getByTestId("cover-image")).toHaveAttribute("data-cover-mode", "landscape");
+    expect(screen.getByRole("group", { name: "Cover display" })).toHaveClass("grid-cols-3");
+  });
+
+  it("disables dragging, zoom, and focus presets while fit is on", async () => {
+    const user = userEvent.setup();
+    renderHero({
+      serverCoverPosition: {
+        x: 35,
+        y: 65,
+        zoom: 1.5,
+        frame: "portrait",
+        fit: false,
+      },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Reposition" }));
+    await user.click(screen.getByRole("button", { name: "Fit whole photo" }));
+
+    expect(screen.queryByText("Drag to reposition")).toBeNull();
+    expect(screen.getByRole("button", { name: "Zoom in" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Zoom out" })).toBeDisabled();
+    expect(screen.getByTestId("slider-cover-zoom")).toHaveAttribute("data-disabled");
+    expect(screen.getByRole("button", { name: /Nebari/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Apex/ })).toBeDisabled();
+
+    const photoLayer = screen.getByTestId("cover-image").parentElement!;
+    fireEvent.pointerDown(photoLayer, { pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(photoLayer, { pointerId: 1, clientX: 80, clientY: 90 });
+    expect(screen.getByTestId("cover-image")).toHaveAttribute("data-cover-mode", "fit");
+
+    await user.click(screen.getByRole("button", { name: "Fit whole photo" }));
+    expect(screen.getByRole("button", { name: "Zoom in" })).toBeEnabled();
+    expect(screen.getByText("Drag to reposition")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Cover photo" })).toHaveStyle({
+      objectPosition: "35% 65%",
+      transform: "scale(1.5)",
+    });
+  });
+
+  it("scales pointer movement by the visible photo box in portrait and landscape", async () => {
+    const user = userEvent.setup();
+    const rect = (width: number, height: number) =>
+      ({
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: width,
+        bottom: height,
+        width,
+        height,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    const portrait = renderHero({
+      serverCoverPosition: {
+        x: 50,
+        y: 50,
+        zoom: 1,
+        frame: "portrait",
+        fit: false,
+      },
+    });
+    await user.click(screen.getByRole("button", { name: "Reposition" }));
+    const portraitFrame = screen.getByTestId("cover-image-frame");
+    vi.spyOn(portraitFrame, "getBoundingClientRect").mockReturnValue(rect(100, 200));
+    const portraitLayer = screen.getByTestId("cover-image").parentElement!;
+    Object.defineProperty(portraitLayer, "setPointerCapture", {
+      configurable: true,
+      value: vi.fn(),
+    });
+    fireEvent.pointerDown(portraitLayer, { pointerId: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(portraitLayer, { pointerId: 1, clientX: 10, clientY: 20 });
+    expect(screen.getByRole("img", { name: "Cover photo" })).toHaveStyle({
+      objectPosition: "40% 40%",
+    });
+    portrait.unmount();
+
+    renderHero({
+      serverCoverPosition: {
+        x: 50,
+        y: 50,
+        zoom: 1,
+        frame: "landscape",
+        fit: false,
+      },
+    });
+    await user.click(screen.getByRole("button", { name: "Reposition" }));
+    const landscapeLayer = screen.getByTestId("cover-image").parentElement!;
+    vi.spyOn(landscapeLayer, "getBoundingClientRect").mockReturnValue(rect(400, 300));
+    Object.defineProperty(landscapeLayer, "setPointerCapture", {
+      configurable: true,
+      value: vi.fn(),
+    });
+    fireEvent.pointerDown(landscapeLayer, { pointerId: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(landscapeLayer, { pointerId: 1, clientX: 40, clientY: 30 });
+    expect(screen.getByRole("img", { name: "Cover photo" })).toHaveStyle({
+      objectPosition: "40% 40%",
+    });
+  });
+
   it("keeps landscape hero dimensions and caps portrait hero height", () => {
     const landscape = renderHero({
       serverCoverPosition: { x: 50, y: 50, zoom: 1 },
@@ -166,7 +304,63 @@ describe("CoverPhotoHero zoom controls", () => {
     });
   });
 
-  it("keeps the editor open while saving and preserves frame and fit on success", async () => {
+  it("restores frame, fit, position, and zoom when Cancel is pressed", async () => {
+    const user = userEvent.setup();
+    renderHero({
+      serverCoverPosition: {
+        x: 25,
+        y: 70,
+        zoom: 1.5,
+        frame: "portrait",
+        fit: true,
+      },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Reposition" }));
+    await user.click(screen.getByRole("button", { name: "Landscape" }));
+    await user.click(screen.getByRole("button", { name: "Zoom in" }));
+    await user.click(screen.getByRole("button", { name: "Fit whole photo" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.getByTestId("cover-photo-hero")).toHaveClass("aspect-[3/4]");
+    expect(screen.getByTestId("cover-image")).toHaveAttribute("data-cover-mode", "fit");
+
+    await user.click(screen.getByRole("button", { name: "Reposition" }));
+    await user.click(screen.getByRole("button", { name: "Fit whole photo" }));
+    expect(screen.getByRole("button", { name: "Portrait" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("img", { name: "Cover photo" })).toHaveStyle({
+      objectPosition: "25% 70%",
+      transform: "scale(1.5)",
+    });
+  });
+
+  it("resets position and zoom, turns fit off, and keeps the current frame", async () => {
+    const user = userEvent.setup();
+    renderHero({
+      serverCoverPosition: {
+        x: 12,
+        y: 82,
+        zoom: 2,
+        frame: "portrait",
+        fit: true,
+      },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Reposition" }));
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+
+    expect(screen.getByTestId("cover-photo-hero")).toHaveClass("aspect-[3/4]");
+    expect(screen.getByTestId("cover-image")).toHaveAttribute("data-cover-mode", "portrait");
+    expect(screen.getByRole("button", { name: "Portrait" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Fit whole photo" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("text-cover-zoom")).toHaveTextContent("100%");
+    expect(screen.getByRole("img", { name: "Cover photo" })).toHaveStyle({
+      objectPosition: "50% 50%",
+      transform: "scale(1)",
+    });
+  });
+
+  it("saves x, y, zoom, frame, and fit together and closes after success", async () => {
     const user = userEvent.setup();
     let onSuccess: ((tree: unknown) => void) | undefined;
     updateTreeMutation.mockImplementation(
@@ -178,16 +372,23 @@ describe("CoverPhotoHero zoom controls", () => {
       x: 40,
       y: 60,
       zoom: 1,
-      frame: "portrait",
-      fit: true,
+      frame: "landscape",
+      fit: false,
     };
     renderHero({ serverCoverPosition: existingPosition });
 
     await user.click(screen.getByRole("button", { name: "Reposition" }));
+    await user.click(screen.getByRole("button", { name: "Portrait" }));
     await user.click(screen.getByRole("button", { name: "Zoom in" }));
+    await user.click(screen.getByRole("button", { name: "Fit whole photo" }));
     await user.click(screen.getByRole("button", { name: "Save Position" }));
 
-    const savedPosition = { ...existingPosition, zoom: 1.25 };
+    const savedPosition = {
+      ...existingPosition,
+      zoom: 1.25,
+      frame: "portrait" as const,
+      fit: true,
+    };
     expect(updateTreeMutation).toHaveBeenCalledWith(
       {
         id: "tree-1",
