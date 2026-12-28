@@ -59,6 +59,8 @@ describe("CoverImage", () => {
     expect(background).toHaveAttribute("alt", "");
     expect(background).toHaveAttribute("aria-hidden", "true");
     expect(background).toHaveClass("blur-xl", "brightness-75", "scale-[1.08]");
+    expect(image).toHaveClass("relative");
+    expect(image).not.toHaveClass("blur-xl", "brightness-75");
   });
 
   it("shows the whole photo in fit mode and ignores position and zoom", () => {
@@ -74,6 +76,9 @@ describe("CoverImage", () => {
       transform: "none",
       transformOrigin: "center",
     });
+    expect(image).toHaveClass("relative");
+    expect(image).not.toHaveClass("blur-xl", "brightness-75");
     expect(cover.querySelector('img[aria-hidden="true"]')).toHaveAttribute("src", "/tree.jpg");
+    expect(cover).not.toHaveClass("bg-black");
   });
 });

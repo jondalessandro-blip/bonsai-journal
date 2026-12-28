@@ -153,6 +153,30 @@ describe("CoverPhotoHero zoom controls", () => {
     expect(screen.getByRole("group", { name: "Cover display" })).toHaveClass("grid-cols-3");
   });
 
+  it("keeps every edit control below the photo without an editing scrim", async () => {
+    const user = userEvent.setup();
+    renderHero();
+
+    await user.click(screen.getByRole("button", { name: "Reposition" }));
+
+    const photo = screen.getByTestId("cover-photo-hero");
+    const controls = screen.getByTestId("cover-position-controls");
+    expect(photo).not.toContainElement(screen.getByRole("button", { name: "Portrait" }));
+    expect(photo).not.toContainElement(screen.getByRole("button", { name: "Fit whole photo" }));
+    expect(photo).not.toContainElement(screen.getByRole("button", { name: "Save Position" }));
+    expect(controls).toContainElement(screen.getByRole("button", { name: "Portrait" }));
+    expect(controls).toContainElement(screen.getByRole("button", { name: "Landscape" }));
+    expect(controls).toContainElement(screen.getByRole("button", { name: "Fit whole photo" }));
+    expect(controls).toContainElement(screen.getByRole("button", { name: "Zoom in" }));
+    expect(controls).toContainElement(screen.getByRole("button", { name: /Nebari/ }));
+    expect(controls).toContainElement(screen.getByRole("button", { name: "Reset" }));
+    expect(controls).toContainElement(screen.getByRole("button", { name: "Cancel" }));
+    expect(controls).toContainElement(screen.getByRole("button", { name: "Save Position" }));
+    expect(screen.getByText("Drag to reposition").closest("div")).toHaveClass("absolute", "top-3");
+    expect(photo.querySelector('[style*="linear-gradient"]')).toBeNull();
+    expect(controls).toHaveClass("bg-card", "text-foreground");
+  });
+
   it("disables dragging, zoom, and focus presets while fit is on", async () => {
     const user = userEvent.setup();
     renderHero({

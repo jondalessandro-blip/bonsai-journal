@@ -196,60 +196,76 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
   const isPortraitFrame = (current.frame ?? "landscape") === "portrait";
 
   return (
-    <div
-      data-testid="cover-photo-hero"
-      style={isPortraitFrame ? { maxHeight: "min(75dvh, 700px)" } : undefined}
-      className={[
-        "relative w-full rounded-xl overflow-hidden bg-black shadow-sm",
-        isPortraitFrame ? "aspect-[3/4]" : "aspect-[4/3]",
-      ].join(" ")}
-    >
-      {/* Photo layer */}
+    <div className="w-full">
       <div
-        ref={containerRef}
+        data-testid="cover-photo-hero"
+        style={isPortraitFrame ? { maxHeight: "min(75dvh, 700px)" } : undefined}
         className={[
-          "absolute inset-0 select-none touch-none",
-          isEditing && !draft.fit ? "cursor-grab active:cursor-grabbing" : "",
+          "relative w-full rounded-xl overflow-hidden bg-black shadow-sm",
+          isPortraitFrame ? "aspect-[3/4]" : "aspect-[4/3]",
         ].join(" ")}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
       >
-        <CoverImage
-          src={coverPhoto.photoUrl}
-          alt="Cover photo"
-          position={current}
-          className="pointer-events-none select-none"
-          style={{ transition: isEditing ? "none" : "transform 0.4s ease, object-position 0.4s ease" }}
-        />
+        {/* Photo layer */}
+        <div
+          ref={containerRef}
+          className={[
+            "absolute inset-0 select-none touch-none",
+            isEditing && !draft.fit ? "cursor-grab active:cursor-grabbing" : "",
+          ].join(" ")}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
+          <CoverImage
+            src={coverPhoto.photoUrl}
+            alt="Cover photo"
+            position={current}
+            className="pointer-events-none select-none"
+            style={{ transition: isEditing ? "none" : "transform 0.4s ease, object-position 0.4s ease" }}
+          />
+        </div>
+
+        {!isEditing && (
+          <div
+            className="absolute inset-0 pointer-events-none transition-colors duration-300"
+            style={{
+              background: "linear-gradient(to top, rgba(0,0,0,0.35) 0%, transparent 50%)",
+            }}
+          />
+        )}
+
+        {/* Drag hint badge */}
+        {isEditing && !draft.fit && (
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 pointer-events-none z-10">
+            <span className="bg-black/65 backdrop-blur-sm text-white text-xs font-medium rounded-full px-3 py-1 shadow">
+              Drag to reposition
+            </span>
+          </div>
+        )}
+
+        {!isEditing && (
+          <div className="absolute bottom-0 left-0 right-0 z-10 p-3">
+            <div className="flex justify-end">
+              <button
+                onClick={startEdit}
+                className="flex items-center gap-1.5 text-xs bg-black/65 backdrop-blur-sm text-white rounded-lg px-2.5 py-1.5 hover:bg-black/80 transition-colors font-medium shadow"
+              >
+                <Move className="w-3.5 h-3.5" />
+                Reposition
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Scrim — darker in edit mode */}
-      <div
-        className="absolute inset-0 pointer-events-none transition-colors duration-300"
-        style={{
-          background: isEditing
-            ? "linear-gradient(to top, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.15) 55%, transparent 100%)"
-            : "linear-gradient(to top, rgba(0,0,0,0.35) 0%, transparent 50%)",
-        }}
-      />
-
-      {/* Drag hint badge */}
-      {isEditing && !draft.fit && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 pointer-events-none z-10">
-          <span className="bg-black/65 backdrop-blur-sm text-white text-xs font-medium rounded-full px-3 py-1 shadow">
-            Drag to reposition
-          </span>
-        </div>
-      )}
-
-      {/* Bottom controls */}
-      <div className="absolute bottom-0 left-0 right-0 z-10 p-3 space-y-2">
-        {isEditing ? (
-          <>
+      {isEditing && (
+        <div
+          data-testid="cover-position-controls"
+          className="mt-3 space-y-2.5 rounded-xl border border-border/60 bg-card p-3 text-foreground shadow-sm sm:p-4"
+        >
             {saveError && (
-              <p role="alert" data-testid="error-cover-position-save" className="rounded-lg bg-black/75 px-3 py-2 text-xs text-white">
+              <p role="alert" data-testid="error-cover-position-save" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                 {saveError}
               </p>
             )}
@@ -263,7 +279,7 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
                   "min-w-0 rounded-lg px-2 py-2 text-[11px] font-medium leading-tight transition-colors",
                   draft.frame === "portrait" && !draft.fit
                     ? "bg-primary text-primary-foreground shadow"
-                    : "bg-black/65 text-white/85 hover:bg-black/80",
+                    : "bg-muted text-foreground hover:bg-muted/80",
                 ].join(" ")}
               >
                 Portrait
@@ -277,7 +293,7 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
                   "min-w-0 rounded-lg px-2 py-2 text-[11px] font-medium leading-tight transition-colors",
                   draft.frame === "landscape" && !draft.fit
                     ? "bg-primary text-primary-foreground shadow"
-                    : "bg-black/65 text-white/85 hover:bg-black/80",
+                    : "bg-muted text-foreground hover:bg-muted/80",
                 ].join(" ")}
               >
                 Landscape
@@ -291,21 +307,21 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
                   "min-w-0 rounded-lg px-2 py-2 text-[11px] font-medium leading-tight transition-colors",
                   draft.fit
                     ? "bg-primary text-primary-foreground shadow"
-                    : "bg-black/65 text-white/85 hover:bg-black/80",
+                    : "bg-muted text-foreground hover:bg-muted/80",
                 ].join(" ")}
               >
                 Fit whole photo
               </button>
             </div>
             {/* Zoom row */}
-            <div className="flex items-center gap-2 bg-black/65 backdrop-blur-sm rounded-xl px-3 py-2">
+            <div className="flex items-center gap-2 rounded-xl bg-muted/70 px-3 py-2">
               <button
                 type="button"
                 aria-label="Zoom out"
                 data-testid="button-zoom-out"
                 disabled={draft.fit || draft.zoom <= MIN_ZOOM}
                 onClick={() => adjustZoom(-0.25)}
-                className="shrink-0 text-white/80 disabled:opacity-40"
+                className="shrink-0 text-foreground disabled:opacity-40"
               >
                 <ZoomOut className="w-4 h-4" />
               </button>
@@ -327,25 +343,25 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
                 data-testid="button-zoom-in"
                 disabled={draft.fit || draft.zoom >= MAX_ZOOM}
                 onClick={() => adjustZoom(0.25)}
-                className="shrink-0 text-white/80 disabled:opacity-40"
+                className="shrink-0 text-foreground disabled:opacity-40"
               >
                 <ZoomIn className="w-4 h-4" />
               </button>
               <span
                 data-testid="text-cover-zoom"
-                className="text-white/80 text-xs font-mono w-9 text-right tabular-nums"
+                className="w-9 text-right font-mono text-xs text-muted-foreground tabular-nums"
               >
                 {Math.round(draft.zoom * 100)}%
               </span>
             </div>
 
             {/* Presets + actions */}
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => applyPreset({ y: 75 })}
                 disabled={draft.fit}
-                className="text-xs bg-black/65 backdrop-blur-sm text-white rounded-lg px-2.5 py-1.5 hover:bg-black/80 transition-colors font-medium disabled:cursor-not-allowed disabled:opacity-40"
+                className="text-xs bg-muted text-foreground rounded-lg px-2.5 py-1.5 hover:bg-muted/80 transition-colors font-medium disabled:cursor-not-allowed disabled:opacity-40"
                 title="Focus on Nebari"
               >
                 🌿 Nebari
@@ -354,7 +370,7 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
                 type="button"
                 onClick={() => applyPreset({ y: 25 })}
                 disabled={draft.fit}
-                className="text-xs bg-black/65 backdrop-blur-sm text-white rounded-lg px-2.5 py-1.5 hover:bg-black/80 transition-colors font-medium disabled:cursor-not-allowed disabled:opacity-40"
+                className="text-xs bg-muted text-foreground rounded-lg px-2.5 py-1.5 hover:bg-muted/80 transition-colors font-medium disabled:cursor-not-allowed disabled:opacity-40"
                 title="Focus on Apex"
               >
                 ☁️ Apex
@@ -362,17 +378,17 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
               <button
                 type="button"
                 onClick={() => applyPreset({ zoom: 1, x: 50, y: 50, fit: false })}
-                className="text-xs bg-black/65 backdrop-blur-sm text-white rounded-lg px-2.5 py-1.5 hover:bg-black/80 transition-colors font-medium"
+                className="text-xs bg-muted text-foreground rounded-lg px-2.5 py-1.5 hover:bg-muted/80 transition-colors font-medium"
                 data-testid="button-reset-cover-position"
                 title="Reset cover position"
               >
                 Reset
               </button>
 
-              <div className="ml-auto flex items-center gap-1.5">
+              <div className="flex w-full items-center justify-end gap-1.5 sm:ml-auto sm:w-auto">
                 <button
                   onClick={cancel}
-                  className="flex items-center gap-1 text-xs bg-white/20 backdrop-blur-sm text-white rounded-lg px-2.5 py-1.5 hover:bg-white/30 transition-colors"
+                  className="flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground transition-colors hover:bg-muted"
                 >
                   <X className="w-3.5 h-3.5" />
                   Cancel
@@ -380,26 +396,15 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
                 <button
                   onClick={save}
                   disabled={updateTree.isPending}
-                  className="flex items-center gap-1 text-xs bg-primary text-primary-foreground rounded-lg px-2.5 py-1.5 hover:bg-primary/90 transition-colors font-semibold shadow disabled:opacity-60"
+                  className="flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/90 disabled:opacity-60"
                 >
                   <Check className="w-3.5 h-3.5" />
                   Save Position
                 </button>
               </div>
             </div>
-          </>
-        ) : (
-          <div className="flex justify-end">
-            <button
-              onClick={startEdit}
-              className="flex items-center gap-1.5 text-xs bg-black/65 backdrop-blur-sm text-white rounded-lg px-2.5 py-1.5 hover:bg-black/80 transition-colors font-medium shadow"
-            >
-              <Move className="w-3.5 h-3.5" />
-              Reposition
-            </button>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

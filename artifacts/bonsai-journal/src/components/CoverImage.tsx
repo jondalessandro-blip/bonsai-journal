@@ -35,7 +35,7 @@ export function CoverImage({
     <div
       data-testid="cover-image"
       data-cover-mode={mode}
-      className="absolute inset-0 overflow-hidden bg-black"
+      className="absolute inset-0 overflow-hidden"
     >
       {mode !== "landscape" && (
         <img
@@ -59,7 +59,7 @@ export function CoverImage({
             src={src}
             alt={alt}
             draggable={false}
-            className={`h-full w-full ${className}`}
+            className={`relative h-full w-full ${className}`}
             style={{ ...imageStyle, ...imageProps.style }}
           />
         </div>
@@ -69,7 +69,7 @@ export function CoverImage({
           src={src}
           alt={alt}
           draggable={false}
-          className={`h-full w-full ${className}`}
+          className={`relative h-full w-full ${className}`}
           style={{ ...imageStyle, ...imageProps.style }}
         />
       )}
