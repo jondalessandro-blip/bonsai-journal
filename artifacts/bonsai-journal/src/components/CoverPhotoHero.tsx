@@ -36,6 +36,7 @@ interface Props {
 
 export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const updateTree = useUpdateTree();
 
@@ -53,6 +54,7 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
   const [pos, setPos] = useState<CoverPosition>(() => normalizePosition(serverCoverPosition));
   const [draft, setDraft] = useState<CoverPosition>(pos);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [frameScrollRequest, setFrameScrollRequest] = useState(0);
   const previousTreeId = useRef(treeId);
   const isEditingRef = useRef(isEditing);
   isEditingRef.current = isEditing;
@@ -69,6 +71,11 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
     setPos(next);
     setDraft(next);
   }, [treeId, serverCoverPosition]);
+
+  useEffect(() => {
+    if (!isEditing) return;
+    controlsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [isEditing, frameScrollRequest]);
 
   const isDragging = useRef(false);
   const dragAnchor = useRef<{ clientX: number; clientY: number; posX: number; posY: number } | null>(null);
@@ -126,6 +133,9 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
   };
 
   const selectFrame = (frame: "portrait" | "landscape") => {
+    if (draft.frame !== frame || draft.fit) {
+      setFrameScrollRequest((request) => request + 1);
+    }
     setDraft(d => ({ ...d, frame, fit: false }));
   };
 
@@ -209,8 +219,8 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
         <div
           ref={containerRef}
           className={[
-            "absolute inset-0 select-none touch-none",
-            isEditing && !draft.fit ? "cursor-grab active:cursor-grabbing" : "",
+            "absolute inset-0 select-none",
+            isEditing && !draft.fit ? "touch-none cursor-grab active:cursor-grabbing" : "",
           ].join(" ")}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -261,6 +271,7 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
 
       {isEditing && (
         <div
+          ref={controlsRef}
           data-testid="cover-position-controls"
           className="mt-3 space-y-2.5 rounded-xl border border-border/60 bg-card p-3 text-foreground shadow-sm sm:p-4"
         >

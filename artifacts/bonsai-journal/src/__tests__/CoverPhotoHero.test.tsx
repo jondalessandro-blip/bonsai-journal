@@ -9,6 +9,12 @@ const { photos, updateTreeMutation } = vi.hoisted(() => ({
   updateTreeMutation: vi.fn(),
 }));
 
+const scrollIntoViewMock = vi.fn();
+const originalScrollIntoView = Object.getOwnPropertyDescriptor(
+  HTMLElement.prototype,
+  "scrollIntoView",
+);
+
 vi.mock("@workspace/api-client-react", () => ({
   useListTreePhotos: () => ({ data: photos }),
   useUpdateTree: () => ({ mutate: updateTreeMutation, isPending: false }),
@@ -47,16 +53,26 @@ describe("CoverPhotoHero zoom controls", () => {
         disconnect() {}
       },
     );
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      value: scrollIntoViewMock,
+    });
   });
 
   afterAll(() => {
     vi.unstubAllGlobals();
+    if (originalScrollIntoView) {
+      Object.defineProperty(HTMLElement.prototype, "scrollIntoView", originalScrollIntoView);
+    } else {
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+    }
   });
 
   beforeEach(() => {
     localStorage.clear();
     photos.splice(0, photos.length, { photoUrl: "/cover.jpg" });
     updateTreeMutation.mockReset();
+    scrollIntoViewMock.mockClear();
   });
 
   afterEach(() => {
@@ -168,6 +184,54 @@ describe("CoverPhotoHero zoom controls", () => {
     expect(screen.getByTestId("cover-image")).toHaveAttribute("data-cover-mode", "portrait");
     expect(screen.getByTestId("cover-image-frame")).toBeInTheDocument();
     expect(screen.getByTestId("cover-image").querySelector('img[aria-hidden="true"]')).toBeInTheDocument();
+  });
+
+  it("applies touch-none only while repositioning with fit off", async () => {
+    const user = userEvent.setup();
+    renderHero();
+
+    const photoLayer = screen.getByTestId("cover-image").parentElement!;
+    expect(photoLayer).not.toHaveClass("touch-none");
+
+    await user.click(screen.getByRole("button", { name: "Reposition" }));
+    expect(photoLayer).toHaveClass("touch-none");
+
+    await user.click(screen.getByRole("button", { name: "Fit whole photo" }));
+    expect(photoLayer).not.toHaveClass("touch-none");
+  });
+
+  it("smoothly scrolls the editing controls into view when opening and changing frame", async () => {
+    const user = userEvent.setup();
+    renderHero();
+
+    await user.click(screen.getByRole("button", { name: "Reposition" }));
+    expect(scrollIntoViewMock).toHaveBeenLastCalledWith({
+      behavior: "smooth",
+      block: "nearest",
+    });
+
+    scrollIntoViewMock.mockClear();
+    await user.click(screen.getByRole("button", { name: "Portrait" }));
+    expect(scrollIntoViewMock).toHaveBeenLastCalledWith({
+      behavior: "smooth",
+      block: "nearest",
+    });
+
+    scrollIntoViewMock.mockClear();
+    await user.click(screen.getByRole("button", { name: "Landscape" }));
+    expect(scrollIntoViewMock).toHaveBeenLastCalledWith({
+      behavior: "smooth",
+      block: "nearest",
+    });
+
+    scrollIntoViewMock.mockClear();
+    await user.click(screen.getByRole("button", { name: "Fit whole photo" }));
+    expect(scrollIntoViewMock).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Landscape" }));
+    expect(scrollIntoViewMock).toHaveBeenLastCalledWith({
+      behavior: "smooth",
+      block: "nearest",
+    });
   });
 
   it("keeps every edit control below the photo without an editing scrim", async () => {
