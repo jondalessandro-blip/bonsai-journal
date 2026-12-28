@@ -22,6 +22,7 @@ import { useState, useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import { buildTreePrefill } from "@/pages/NewTreePage";
 import { computeNextDueDate } from "@/lib/care-recurrence";
+import { isStandaloneDisplayMode, useCloseWarning } from "@/hooks/use-close-warning";
 
 export default function TreeDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -131,6 +132,11 @@ export default function TreeDetailPage() {
   const { data: timeline } = useGetTreeTimeline(id!, {
     query: { enabled: !!id, queryKey: ["/api/trees", id, "timeline"] }
   });
+
+  useCloseWarning(
+    isStandaloneDisplayMode() &&
+      ((notesExpanded && Boolean(tree?.notes)) || careExpanded),
+  );
 
   useEffect(() => {
     const topNavigation = topNavigationRef.current;

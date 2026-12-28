@@ -10,6 +10,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
+import { isStandaloneDisplayMode, useCloseWarning } from "@/hooks/use-close-warning";
 
 interface LightboxProps {
   src: string;
@@ -46,6 +47,8 @@ export function Lightbox({
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const wasDragged = useRef(false);
   const isBusy = isSavingNote || isSubmittingNote;
+
+  useCloseWarning(isStandaloneDisplayMode());
 
   const cancelNoteEdit = () => {
     if (isBusy) return;
@@ -207,11 +210,12 @@ export function Lightbox({
     >
       {/* Close button — stopPropagation so it doesn't also fire the backdrop close */}
       <button
-        className="absolute top-4 right-4 z-10 rounded-full bg-black/50 p-2 text-white hover:bg-black/70 transition-colors"
+        className="absolute top-4 right-4 z-10 inline-flex items-center gap-2 rounded-full border border-white/60 bg-black/90 px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-black"
         onClick={(e) => { e.stopPropagation(); void runAfterSaving(onClose); }}
         aria-label="Close"
       >
         <X className="w-6 h-6" />
+        <span>Close</span>
       </button>
 
       <button

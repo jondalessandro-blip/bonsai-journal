@@ -13,6 +13,7 @@ import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle,
   AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
 } from "@/components/ui/alert-dialog";
+import { isStandaloneDisplayMode, useCloseWarning } from "@/hooks/use-close-warning";
 
 interface Props {
   reminders: UpcomingReminder[];
@@ -53,6 +54,7 @@ export function UpcomingCarePanel({ reminders }: Props) {
   const reschedule = useRescheduleRemindersBulk();
   const isPending = complete.isPending || reschedule.isPending;
   const hasReminders = reminders.length > 0;
+  useCloseWarning(isStandaloneDisplayMode() && expanded && hasReminders);
   const selected = reminders.filter(r => selectedIds.has(r.id));
   const autoUntickedCount = reminders.filter(r => autoUntickedIds.has(r.id)).length;
   const shown = reminders.filter(r =>

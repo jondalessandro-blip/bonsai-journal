@@ -74,6 +74,14 @@ describe("Lightbox photo notes", () => {
     expect(image.style.maxHeight).toBe("");
   });
 
+  it("shows a high-contrast Close pill without changing its accessible name", () => {
+    renderLightbox();
+    const closeButton = screen.getByRole("button", { name: "Close" });
+
+    expect(closeButton).toHaveTextContent("Close");
+    expect(closeButton).toHaveClass("bg-black/90", "border", "rounded-full");
+  });
+
   it("closes on contain gutters but not on the visible photo or zoom buttons", () => {
     renderLightbox();
     const image = setPhotoBounds();
