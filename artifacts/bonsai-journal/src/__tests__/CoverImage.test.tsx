@@ -3,10 +3,15 @@ import { render, screen } from "@testing-library/react";
 import { CoverImage } from "@/components/CoverImage";
 import type { CoverPosition } from "@/lib/coverPosition";
 
-function renderCover(position?: CoverPosition | null) {
+function renderCover(position?: CoverPosition | null, fillParent = false) {
   return render(
     <div className="relative aspect-[4/3] overflow-hidden">
-      <CoverImage src="/tree.jpg" alt="Japanese maple" position={position} />
+      <CoverImage
+        src="/tree.jpg"
+        alt="Japanese maple"
+        position={position}
+        fillParent={fillParent}
+      />
     </div>,
   );
 }
@@ -63,8 +68,28 @@ describe("CoverImage", () => {
     expect(image).not.toHaveClass("blur-xl", "brightness-75");
   });
 
-  it("shows the whole photo in fit mode and ignores position and zoom", () => {
-    renderCover({ x: 5, y: 90, zoom: 2.4, frame: "portrait", fit: true });
+  it("fills the parent for a portrait cover without a blurred copy when fillParent is on", () => {
+    renderCover(
+      { x: 25, y: 70, zoom: 1.5, frame: "portrait", fit: false },
+      true,
+    );
+
+    const cover = screen.getByTestId("cover-image");
+    const image = screen.getByRole("img", { name: "Japanese maple" });
+
+    expect(cover).toHaveAttribute("data-cover-mode", "landscape");
+    expect(screen.queryByTestId("cover-image-frame")).toBeNull();
+    expect(image).toHaveStyle({
+      objectFit: "cover",
+      objectPosition: "25% 70%",
+      transform: "scale(1.5)",
+      transformOrigin: "25% 70%",
+    });
+    expect(cover.querySelector('img[aria-hidden="true"]')).toBeNull();
+  });
+
+  it("shows the whole photo in fit mode even when fillParent is on", () => {
+    renderCover({ x: 5, y: 90, zoom: 2.4, frame: "portrait", fit: true }, true);
 
     const cover = screen.getByTestId("cover-image");
     const image = screen.getByRole("img", { name: "Japanese maple" });

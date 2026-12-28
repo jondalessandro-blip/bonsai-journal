@@ -153,6 +153,23 @@ describe("CoverPhotoHero zoom controls", () => {
     expect(screen.getByRole("group", { name: "Cover display" })).toHaveClass("grid-cols-3");
   });
 
+  it("keeps the portrait frame for the tree page cover", () => {
+    renderHero({
+      serverCoverPosition: {
+        x: 35,
+        y: 65,
+        zoom: 1.5,
+        frame: "portrait",
+        fit: false,
+      },
+    });
+
+    expect(screen.getByTestId("cover-photo-hero")).toHaveClass("aspect-[3/4]");
+    expect(screen.getByTestId("cover-image")).toHaveAttribute("data-cover-mode", "portrait");
+    expect(screen.getByTestId("cover-image-frame")).toBeInTheDocument();
+    expect(screen.getByTestId("cover-image").querySelector('img[aria-hidden="true"]')).toBeInTheDocument();
+  });
+
   it("keeps every edit control below the photo without an editing scrim", async () => {
     const user = userEvent.setup();
     renderHero();

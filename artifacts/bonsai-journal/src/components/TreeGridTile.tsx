@@ -55,6 +55,7 @@ export const TreeGridTile = memo(function TreeGridTile({
             src={(tree.coverThumb ?? tree.photoUrl)!}
             alt={tree.name}
             position={tree.coverPosition}
+            fillParent
             loading="lazy"
             decoding="async"
             width={200}

@@ -4,18 +4,24 @@ import type { CoverPosition } from "@/lib/coverPosition";
 interface CoverImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, "src"> {
   src: string;
   position?: CoverPosition | null;
+  fillParent?: boolean;
 }
 
 export function CoverImage({
   src,
   position,
+  fillParent = false,
   alt = "",
   className = "",
   ...imageProps
 }: CoverImageProps) {
   const frame = position?.frame ?? "landscape";
   const fit = position?.fit ?? false;
-  const mode = fit ? "fit" : frame === "portrait" ? "portrait" : "landscape";
+  const mode = fit
+    ? "fit"
+    : frame === "portrait" && !fillParent
+      ? "portrait"
+      : "landscape";
   const imageStyle =
     mode === "fit"
       ? {
