@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import type { Tree } from "@workspace/api-client-react";
 import { Leaf, Snowflake } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { CoverImage } from "@/components/CoverImage";
 
 interface TreeGridTileProps {
   tree: Tree;
@@ -50,20 +51,14 @@ export const TreeGridTile = memo(function TreeGridTile({
       {/* Square thumbnail */}
       <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-muted border border-border/40">
         {(tree.coverThumb ?? tree.photoUrl) ? (
-          <img
+          <CoverImage
             src={(tree.coverThumb ?? tree.photoUrl)!}
             alt={tree.name}
+            position={tree.coverPosition}
             loading="lazy"
             decoding="async"
             width={200}
             height={200}
-            className="w-full h-full"
-            style={{
-              objectFit: "cover",
-              objectPosition: `${tree.coverPosition?.x ?? 50}% ${tree.coverPosition?.y ?? 50}%`,
-              transform: `scale(${Math.max(tree.coverPosition?.zoom ?? 1, 1)})`,
-              transformOrigin: `${tree.coverPosition?.x ?? 50}% ${tree.coverPosition?.y ?? 50}%`,
-            }}
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">

@@ -6,6 +6,7 @@ import { Badge } from "./ui/badge";
 import { Checkbox } from "./ui/checkbox";
 import { Calendar, Snowflake } from "lucide-react";
 import { format, parseISO } from "date-fns";
+import { CoverImage } from "@/components/CoverImage";
 
 interface TreeCardProps {
   tree: Tree;
@@ -59,20 +60,14 @@ export const TreeCard = memo(function TreeCard({
     >
       <div className="aspect-[4/3] w-full overflow-hidden bg-muted relative">
         {(tree.coverThumb ?? tree.photoUrl) ? (
-          <img
+          <CoverImage
             src={(tree.coverThumb ?? tree.photoUrl)!}
             alt={tree.name}
+            position={tree.coverPosition}
             loading="lazy"
             decoding="async"
             width={400}
             height={300}
-            className="w-full h-full"
-            style={{
-              objectFit: "cover",
-              objectPosition: `${tree.coverPosition?.x ?? 50}% ${tree.coverPosition?.y ?? 50}%`,
-              transform: `scale(${Math.max(tree.coverPosition?.zoom ?? 1, 1)})`,
-              transformOrigin: `${tree.coverPosition?.x ?? 50}% ${tree.coverPosition?.y ?? 50}%`,
-            }}
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground/50">

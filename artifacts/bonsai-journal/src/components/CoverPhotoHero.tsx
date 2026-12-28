@@ -1,13 +1,13 @@
-import { useRef, useState, useCallback, useEffect } from "react";
+import { useRef, useState, useCallback, useEffect, useLayoutEffect } from "react";
 import { Move, ZoomIn, ZoomOut, Check, X } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { useListTreePhotos, useUpdateTree } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   DEFAULT_COVER_POSITION,
-  coverPositionStorageKey,
   type CoverPosition,
 } from "@/lib/coverPosition";
+import { CoverImage } from "@/components/CoverImage";
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.5;
@@ -18,14 +18,7 @@ function clamp(v: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, v));
 }
 
-function loadPosition(treeId: string, serverPos: CoverPosition | null | undefined): CoverPosition {
-  try {
-    const raw = localStorage.getItem(coverPositionStorageKey(treeId));
-    if (raw) {
-      const position = { ...DEFAULT_POS, ...JSON.parse(raw) };
-      return { ...position, zoom: Math.max(position.zoom, MIN_ZOOM) };
-    }
-  } catch { /* ignore */ }
+function normalizePosition(serverPos: CoverPosition | null | undefined): CoverPosition {
   const position = serverPos ? { ...DEFAULT_POS, ...serverPos } : DEFAULT_POS;
   return { ...position, zoom: Math.max(position.zoom, MIN_ZOOM) };
 }
@@ -33,7 +26,7 @@ function loadPosition(treeId: string, serverPos: CoverPosition | null | undefine
 interface Props {
   treeId: string;
   serverPhotoUrl?: string | null;
-  serverCoverPosition?: { x: number; y: number; zoom: number } | null;
+  serverCoverPosition?: CoverPosition | null;
 }
 
 export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: Props) {
@@ -52,38 +45,48 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
     (photos.length > 0 ? photos[photos.length - 1] : null);
 
   const [isEditing, setIsEditing] = useState(false);
-  const [pos, setPos] = useState<CoverPosition>(() =>
-    loadPosition(treeId, serverCoverPosition)
-  );
+  const [pos, setPos] = useState<CoverPosition>(() => normalizePosition(serverCoverPosition));
   const [draft, setDraft] = useState<CoverPosition>(pos);
-  const previousCoverUrl = useRef<string | undefined>(undefined);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const previousTreeId = useRef(treeId);
+  const isEditingRef = useRef(isEditing);
+  isEditingRef.current = isEditing;
 
-  // Re-initialise when tree changes
-  useEffect(() => {
-    previousCoverUrl.current = undefined;
-    const p = loadPosition(treeId, serverCoverPosition);
-    setPos(p);
-    setDraft(p);
-  }, [treeId]); // intentionally exclude serverCoverPosition to avoid loop
+  useLayoutEffect(() => {
+    const treeChanged = previousTreeId.current !== treeId;
+    if (treeChanged) {
+      previousTreeId.current = treeId;
+      setIsEditing(false);
+      setSaveError(null);
+    }
+    if (isEditingRef.current && !treeChanged) return;
+    const next = normalizePosition(serverCoverPosition);
+    setPos(next);
+    setDraft(next);
+  }, [treeId, serverCoverPosition]);
 
   const isDragging = useRef(false);
   const dragAnchor = useRef<{ clientX: number; clientY: number; posX: number; posY: number } | null>(null);
 
   const startEdit = () => {
-    setDraft({ ...pos, zoom: Math.max(pos.zoom, MIN_ZOOM) });
+    const latest = normalizePosition(serverCoverPosition);
+    setPos(latest);
+    setDraft(latest);
+    setSaveError(null);
     setIsEditing(true);
   };
 
   const cancel = () => {
-    setDraft({ ...pos });
+    const latest = normalizePosition(serverCoverPosition);
+    setPos(latest);
+    setDraft(latest);
+    setSaveError(null);
     setIsEditing(false);
   };
 
   const save = () => {
     const next = { ...draft };
-    setPos(next);
-    setIsEditing(false);
-    try { localStorage.setItem(coverPositionStorageKey(treeId), JSON.stringify(next)); } catch { /* ignore */ }
+    setSaveError(null);
     // Persist position AND sync cover photo fields so the collection
     // thumbnail always matches what's shown in the record header.
     updateTree.mutate(
@@ -96,11 +99,19 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
         },
       },
       {
-        onSuccess: () => {
-          // Invalidate both the detail query and the collection list so the
-          // gallery thumbnail refreshes immediately.
+        onSuccess: (updatedTree) => {
+          const savedPosition = normalizePosition(updatedTree.coverPosition ?? next);
+          setPos(savedPosition);
+          setDraft(savedPosition);
+          setIsEditing(false);
+          setSaveError(null);
+          queryClient.setQueryData(["/api/trees", treeId], {
+            ...updatedTree,
+            coverPosition: savedPosition,
+          });
           queryClient.invalidateQueries({ queryKey: ["/api/trees"] });
         },
+        onError: () => setSaveError("Couldn’t save position. Try again."),
       }
     );
   };
@@ -115,26 +126,6 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
       zoom: clamp(Number((d.zoom + change).toFixed(2)), MIN_ZOOM, MAX_ZOOM),
     }));
   };
-
-  // A new designated cover must not inherit the previous cover's focal point
-  // or zoom.
-  useEffect(() => {
-    if (!coverPhoto) return;
-    const coverUrl = coverPhoto.photoUrl;
-    if (previousCoverUrl.current === undefined) {
-      previousCoverUrl.current = coverUrl;
-      return;
-    }
-    if (previousCoverUrl.current === coverUrl) return;
-
-    previousCoverUrl.current = coverUrl;
-    const reset = { ...DEFAULT_POS };
-    setPos(reset);
-    setDraft(reset);
-    try {
-      localStorage.removeItem(coverPositionStorageKey(treeId));
-    } catch { /* ignore */ }
-  }, [coverPhoto?.photoUrl, treeId]);
 
   // Pointer drag
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
@@ -183,10 +174,16 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
   if (!coverPhoto) return null;
 
   const current = isEditing ? draft : pos;
+  const isPortraitFrame = (current.frame ?? "landscape") === "portrait";
 
   return (
     <div
-      className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-black shadow-sm"
+      data-testid="cover-photo-hero"
+      style={isPortraitFrame ? { maxHeight: "min(75dvh, 700px)" } : undefined}
+      className={[
+        "relative w-full rounded-xl overflow-hidden bg-black shadow-sm",
+        isPortraitFrame ? "aspect-[3/4]" : "aspect-[4/3]",
+      ].join(" ")}
     >
       {/* Photo layer */}
       <div
@@ -200,19 +197,12 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        <img
+        <CoverImage
           src={coverPhoto.photoUrl}
           alt="Cover photo"
-          draggable={false}
-          className="w-full h-full pointer-events-none"
-          style={{
-            objectFit: "cover",
-            objectPosition: `${current.x}% ${current.y}%`,
-            transform: `scale(${current.zoom})`,
-            transformOrigin: `${current.x}% ${current.y}%`,
-            transition: isEditing ? "none" : "transform 0.4s ease, object-position 0.4s ease",
-            userSelect: "none",
-          }}
+          position={current}
+          className="pointer-events-none select-none"
+          style={{ transition: isEditing ? "none" : "transform 0.4s ease, object-position 0.4s ease" }}
         />
       </div>
 
@@ -239,6 +229,11 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
       <div className="absolute bottom-0 left-0 right-0 z-10 p-3 space-y-2">
         {isEditing ? (
           <>
+            {saveError && (
+              <p role="alert" data-testid="error-cover-position-save" className="rounded-lg bg-black/75 px-3 py-2 text-xs text-white">
+                {saveError}
+              </p>
+            )}
             {/* Zoom row */}
             <div className="flex items-center gap-2 bg-black/65 backdrop-blur-sm rounded-xl px-3 py-2">
               <button

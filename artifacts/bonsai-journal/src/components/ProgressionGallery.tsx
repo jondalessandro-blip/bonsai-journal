@@ -21,8 +21,8 @@ import {
 import type { TreePhoto } from "@workspace/api-client-react";
 import { usePhotoUpload } from "@/hooks/use-photo-upload";
 import {
-  DEFAULT_COVER_POSITION,
-  coverPositionStorageKey,
+  resetCoverPosition,
+  type CoverPosition,
 } from "@/lib/coverPosition";
 import { Lightbox } from "@/components/Lightbox";
 import { Button } from "@/components/ui/button";
@@ -32,9 +32,10 @@ import { UnsavedChangesDialog } from "@/components/UnsavedChangesDialog";
 interface Props {
   treeId: string;
   treePhotoUrl?: string | null;
+  coverPosition?: CoverPosition | null;
 }
 
-export function ProgressionGallery({ treeId, treePhotoUrl }: Props) {
+export function ProgressionGallery({ treeId, treePhotoUrl, coverPosition }: Props) {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -108,13 +109,7 @@ export function ProgressionGallery({ treeId, treePhotoUrl }: Props) {
       // Auto-promote to cover: new upload immediately becomes the top-of-record
       // hero AND the collection gallery thumbnail — no manual "Save Position" needed.
       // Reset the focal point because it belongs to the previous cover image.
-      const defaultCoverPosition = { ...DEFAULT_COVER_POSITION };
-      try {
-        localStorage.setItem(
-          coverPositionStorageKey(treeId),
-          JSON.stringify(defaultCoverPosition),
-        );
-      } catch { /* ignore */ }
+      const defaultCoverPosition = resetCoverPosition(coverPosition);
       updateTree.mutate(
         {
           id: treeId,
@@ -189,10 +184,7 @@ export function ProgressionGallery({ treeId, treePhotoUrl }: Props) {
   };
 
   const handleSetCover = (photo: TreePhoto) => {
-    const defaultCoverPosition = { ...DEFAULT_COVER_POSITION };
-    try {
-      localStorage.removeItem(coverPositionStorageKey(treeId));
-    } catch { /* ignore */ }
+    const defaultCoverPosition = resetCoverPosition(coverPosition);
 
     updateTree.mutate(
       {

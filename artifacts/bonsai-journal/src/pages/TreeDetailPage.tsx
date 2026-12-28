@@ -23,6 +23,7 @@ import ReactMarkdown from "react-markdown";
 import { buildTreePrefill } from "@/pages/NewTreePage";
 import { computeNextDueDate } from "@/lib/care-recurrence";
 import { isStandaloneDisplayMode, useCloseWarning } from "@/hooks/use-close-warning";
+import { coverPositionStorageKey } from "@/lib/coverPosition";
 
 export default function TreeDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -124,6 +125,13 @@ export default function TreeDetailPage() {
     document.body.style.overflow = (notesExpanded || careExpanded) ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
   }, [notesExpanded, careExpanded]);
+
+  useEffect(() => {
+    if (!id) return;
+    try {
+      localStorage.removeItem(coverPositionStorageKey(id));
+    } catch { /* ignore */ }
+  }, [id]);
 
   const { data: tree, isLoading: isTreeLoading } = useGetTree(id!, {
     query: { enabled: !!id, queryKey: ["/api/trees", id] }
@@ -1012,7 +1020,11 @@ export default function TreeDetailPage() {
 
           {/* Progression gallery — below the name/notes, full right-col width */}
           <div className="pt-2">
-            <ProgressionGallery treeId={tree.id} treePhotoUrl={tree.photoUrl} />
+            <ProgressionGallery
+              treeId={tree.id}
+              treePhotoUrl={tree.photoUrl}
+              coverPosition={tree.coverPosition}
+            />
           </div>
 
           <div className="space-y-6 pt-6 border-t">

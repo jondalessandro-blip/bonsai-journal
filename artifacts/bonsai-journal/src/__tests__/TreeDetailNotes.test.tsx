@@ -43,7 +43,20 @@ vi.mock("@workspace/api-client-react", async (importOriginal) => {
   };
 });
 
-vi.mock("@/components/CoverPhotoHero", () => ({ CoverPhotoHero: () => null }));
+vi.mock("@/components/CoverPhotoHero", () => ({
+  CoverPhotoHero: ({
+    treeId,
+    serverCoverPosition,
+  }: {
+    treeId: string;
+    serverCoverPosition?: Tree["coverPosition"];
+  }) => (
+    <div
+      data-testid={`cover-position-${treeId}`}
+      data-server-cover-position={JSON.stringify(serverCoverPosition ?? null)}
+    />
+  ),
+}));
 vi.mock("@/components/ProgressionGallery", () => ({ ProgressionGallery: () => null }));
 vi.mock("@/components/TreeForm", () => ({ TreeForm: () => null }));
 vi.mock("@/components/LogForm", () => ({ LogForm: () => null }));
@@ -95,6 +108,7 @@ class MockIntersectionObserver implements IntersectionObserver {
 beforeEach(() => {
   intersectionObservers.length = 0;
   vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
+  localStorage.clear();
   trees["tree-1"] = {
     id: "tree-1",
     name: "Maple",
@@ -179,6 +193,29 @@ async function editNotes(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("Tree detail expanded Notes editing", () => {
+  it("removes the old local cover copy when opening a tree and passes its server position", async () => {
+    const serverPosition = {
+      x: 25,
+      y: 75,
+      zoom: 1.4,
+      frame: "portrait" as const,
+      fit: true,
+    };
+    trees["tree-1"] = { ...trees["tree-1"], coverPosition: serverPosition };
+    localStorage.setItem(
+      "bonsai-cover-tree-1",
+      JSON.stringify({ x: 80, y: 20, zoom: 2.5 }),
+    );
+
+    await renderTree();
+
+    expect(localStorage.getItem("bonsai-cover-tree-1")).toBeNull();
+    expect(screen.getByTestId("cover-position-tree-1")).toHaveAttribute(
+      "data-server-cover-position",
+      JSON.stringify(serverPosition),
+    );
+  });
+
   it("places the dormancy action after Edit and shows its read-only status on mobile", async () => {
     const user = userEvent.setup();
     const { invalidateQueries } = await renderTree(390);
