@@ -103,7 +103,9 @@ export const ListTreesResponseItem = zod.object({
   "coverPosition": zod.object({
   "x": zod.number(),
   "y": zod.number(),
-  "zoom": zod.number()
+  "zoom": zod.number(),
+  "frame": zod.enum(['portrait', 'landscape']).optional(),
+  "fit": zod.boolean().optional()
 }).nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -154,7 +156,9 @@ export const CreateTreeResponse = zod.object({
   "coverPosition": zod.object({
   "x": zod.number(),
   "y": zod.number(),
-  "zoom": zod.number()
+  "zoom": zod.number(),
+  "frame": zod.enum(['portrait', 'landscape']).optional(),
+  "fit": zod.boolean().optional()
 }).nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -190,7 +194,9 @@ export const GetTreeResponse = zod.object({
   "coverPosition": zod.object({
   "x": zod.number(),
   "y": zod.number(),
-  "zoom": zod.number()
+  "zoom": zod.number(),
+  "frame": zod.enum(['portrait', 'landscape']).optional(),
+  "fit": zod.boolean().optional()
 }).nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -223,7 +229,9 @@ export const UpdateTreeBody = zod.object({
   "coverPosition": zod.object({
   "x": zod.number(),
   "y": zod.number(),
-  "zoom": zod.number()
+  "zoom": zod.number(),
+  "frame": zod.enum(['portrait', 'landscape']).optional(),
+  "fit": zod.boolean().optional()
 }).optional()
 })
 
@@ -249,7 +257,9 @@ export const UpdateTreeResponse = zod.object({
   "coverPosition": zod.object({
   "x": zod.number(),
   "y": zod.number(),
-  "zoom": zod.number()
+  "zoom": zod.number(),
+  "frame": zod.enum(['portrait', 'landscape']).optional(),
+  "fit": zod.boolean().optional()
 }).nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -305,7 +315,9 @@ export const ArchiveTreeResponse = zod.object({
   "coverPosition": zod.object({
   "x": zod.number(),
   "y": zod.number(),
-  "zoom": zod.number()
+  "zoom": zod.number(),
+  "frame": zod.enum(['portrait', 'landscape']).optional(),
+  "fit": zod.boolean().optional()
 }).nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -343,7 +355,9 @@ export const RestoreTreeResponse = zod.object({
   "coverPosition": zod.object({
   "x": zod.number(),
   "y": zod.number(),
-  "zoom": zod.number()
+  "zoom": zod.number(),
+  "frame": zod.enum(['portrait', 'landscape']).optional(),
+  "fit": zod.boolean().optional()
 }).nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
@@ -745,7 +759,9 @@ export const GetCollectionStatsResponse = zod.object({
   "coverPosition": zod.object({
   "x": zod.number(),
   "y": zod.number(),
-  "zoom": zod.number()
+  "zoom": zod.number(),
+  "frame": zod.enum(['portrait', 'landscape']).optional(),
+  "fit": zod.boolean().optional()
 }).nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()

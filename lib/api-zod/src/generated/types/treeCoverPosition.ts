@@ -5,6 +5,7 @@
  * Bonsai Journal API
  * OpenAPI spec version: 0.1.0
  */
+import type { TreeCoverPositionFrame } from './treeCoverPositionFrame';
 
 /**
  * @nullable
@@ -13,4 +14,6 @@ export type TreeCoverPosition = {
   x: number;
   y: number;
   zoom: number;
+  frame?: TreeCoverPositionFrame;
+  fit?: boolean;
 } | null;

@@ -1066,6 +1066,11 @@ components:
               type: number
             zoom:
               type: number
+            frame:
+              type: string
+              enum: [portrait, landscape]
+            fit:
+              type: boolean
         createdAt:
           type: string
         updatedAt:
@@ -1273,6 +1278,11 @@ components:
               type: number
             zoom:
               type: number
+            frame:
+              type: string
+              enum: [portrait, landscape]
+            fit:
+              type: boolean
 
     CareLog:
       type: object

@@ -22,7 +22,13 @@ export const treesTable = pgTable("trees", {
   status: text("status"),
   isDormant: boolean("is_dormant").notNull().default(false),
   dormantSince: timestamp("dormant_since", { withTimezone: true }),
-  coverPosition: jsonb("cover_position").$type<{ x: number; y: number; zoom: number }>(),
+  coverPosition: jsonb("cover_position").$type<{
+    x: number;
+    y: number;
+    zoom: number;
+    frame?: "portrait" | "landscape";
+    fit?: boolean;
+  }>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

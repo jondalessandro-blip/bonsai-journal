@@ -72,6 +72,14 @@ export interface HealthStatus {
   status: string;
 }
 
+export type TreeCoverPositionFrame = typeof TreeCoverPositionFrame[keyof typeof TreeCoverPositionFrame];
+
+
+export const TreeCoverPositionFrame = {
+  portrait: 'portrait',
+  landscape: 'landscape',
+} as const;
+
 /**
  * @nullable
  */
@@ -79,6 +87,8 @@ export type TreeCoverPosition = {
   x: number;
   y: number;
   zoom: number;
+  frame?: TreeCoverPositionFrame;
+  fit?: boolean;
 } | null;
 
 export interface Tree {
@@ -210,10 +220,20 @@ export interface TreeInput {
   coverThumb?: string;
 }
 
+export type TreeUpdateCoverPositionFrame = typeof TreeUpdateCoverPositionFrame[keyof typeof TreeUpdateCoverPositionFrame];
+
+
+export const TreeUpdateCoverPositionFrame = {
+  portrait: 'portrait',
+  landscape: 'landscape',
+} as const;
+
 export type TreeUpdateCoverPosition = {
   x: number;
   y: number;
   zoom: number;
+  frame?: TreeUpdateCoverPositionFrame;
+  fit?: boolean;
 };
 
 export interface TreeUpdate {
