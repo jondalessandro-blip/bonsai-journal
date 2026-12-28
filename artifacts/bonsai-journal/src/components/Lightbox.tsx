@@ -42,10 +42,26 @@ export function Lightbox({
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [isSubmittingNote, setIsSubmittingNote] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
+  const [isZoomed, setIsZoomed] = useState(false);
   const transitionInProgress = useRef(false);
   const imageRef = useRef<HTMLImageElement>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  const photoAreaRef = useRef<HTMLDivElement>(null);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const wasDragged = useRef(false);
+  const zoomedRef = useRef(false);
+  const editingRef = useRef(isEditingNote);
+  const swipeStart = useRef<{
+    x: number;
+    y: number;
+    lastX: number;
+    lastY: number;
+    canSwipe: boolean;
+    cancelled: boolean;
+    moved: boolean;
+  } | null>(null);
+  const suppressTouchClick = useRef(false);
+  const suppressTouchClickTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isBusy = isSavingNote || isSubmittingNote;
 
   useCloseWarning(isStandaloneDisplayMode());
@@ -105,6 +121,151 @@ export function Lightbox({
       transitionInProgress.current = false;
     }
   };
+  const runAfterSavingRef = useRef(runAfterSaving);
+  runAfterSavingRef.current = runAfterSaving;
+  editingRef.current = isEditingNote;
+
+  useEffect(() => {
+    zoomedRef.current = false;
+    setIsZoomed(false);
+    swipeStart.current = null;
+  }, [src]);
+
+  useEffect(() => {
+    const lightbox = lightboxRef.current;
+    if (!lightbox) return;
+
+    const suppressClick = () => {
+      suppressTouchClick.current = true;
+      if (suppressTouchClickTimeout.current) {
+        clearTimeout(suppressTouchClickTimeout.current);
+      }
+      suppressTouchClickTimeout.current = setTimeout(() => {
+        suppressTouchClick.current = false;
+        suppressTouchClickTimeout.current = null;
+        wasDragged.current = false;
+      }, 750);
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length > 1) {
+        if (swipeStart.current) {
+          swipeStart.current.cancelled = true;
+          swipeStart.current.moved = true;
+        }
+        return;
+      }
+      if (swipeStart.current) return;
+
+      const target = event.target;
+      const photoArea = photoAreaRef.current;
+      if (
+        !target ||
+        !(target instanceof Node) ||
+        !photoArea?.contains(target) ||
+        (target instanceof Element && target.closest("button, [aria-label='Photo note']")) ||
+        editingRef.current
+      ) {
+        return;
+      }
+
+      const touch = event.touches[0];
+      if (!touch) return;
+      const canSwipe = !zoomedRef.current;
+      swipeStart.current = {
+        x: touch.clientX,
+        y: touch.clientY,
+        lastX: touch.clientX,
+        lastY: touch.clientY,
+        canSwipe,
+        cancelled: !canSwipe,
+        moved: false,
+      };
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      const start = swipeStart.current;
+      if (!start) return;
+      if (event.touches.length > 1) {
+        start.cancelled = true;
+        start.moved = true;
+        return;
+      }
+      const touch = event.touches[0];
+      if (!touch) {
+        start.cancelled = true;
+        return;
+      }
+      start.lastX = touch.clientX;
+      start.lastY = touch.clientY;
+      if (Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 5) {
+        start.moved = true;
+        wasDragged.current = true;
+      }
+    };
+
+    const onTouchEnd = (event: TouchEvent) => {
+      const start = swipeStart.current;
+      if (!start) return;
+      if (event.touches.length > 0) {
+        start.cancelled = true;
+        start.moved = true;
+        return;
+      }
+
+      swipeStart.current = null;
+      const touch = event.changedTouches[0];
+      const endX = touch?.clientX ?? start.lastX;
+      const endY = touch?.clientY ?? start.lastY;
+      const deltaX = endX - start.x;
+      const deltaY = endY - start.y;
+      const moved = start.moved || Math.hypot(deltaX, deltaY) > 5;
+      if (moved) suppressClick();
+
+      if (
+        !start.canSwipe ||
+        start.cancelled ||
+        editingRef.current ||
+        Math.abs(deltaX) < 50 ||
+        Math.abs(deltaX) < 1.5 * Math.abs(deltaY)
+      ) {
+        return;
+      }
+
+      if (deltaX < 0 && hasNext) {
+        void runAfterSavingRef.current(onNext);
+      } else if (deltaX > 0 && hasPrev) {
+        void runAfterSavingRef.current(onPrev);
+      }
+    };
+
+    const onTouchCancel = () => {
+      const start = swipeStart.current;
+      if (start) {
+        start.cancelled = true;
+        start.moved = true;
+        swipeStart.current = null;
+        suppressClick();
+      }
+    };
+
+    const options: AddEventListenerOptions = { capture: true, passive: true };
+    lightbox.addEventListener("touchstart", onTouchStart, options);
+    lightbox.addEventListener("touchmove", onTouchMove, options);
+    lightbox.addEventListener("touchend", onTouchEnd, options);
+    lightbox.addEventListener("touchcancel", onTouchCancel, options);
+
+    return () => {
+      lightbox.removeEventListener("touchstart", onTouchStart, true);
+      lightbox.removeEventListener("touchmove", onTouchMove, true);
+      lightbox.removeEventListener("touchend", onTouchEnd, true);
+      lightbox.removeEventListener("touchcancel", onTouchCancel, true);
+      if (suppressTouchClickTimeout.current) {
+        clearTimeout(suppressTouchClickTimeout.current);
+        suppressTouchClickTimeout.current = null;
+      }
+    };
+  }, [hasNext, hasPrev, onNext, onPrev]);
 
   // Keep Escape and arrow keys available to the textarea while editing.
   useEffect(() => {
@@ -205,6 +366,7 @@ export function Lightbox({
 
   return (
     <div
+      ref={lightboxRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={() => void runAfterSaving(onClose)}
     >
@@ -250,6 +412,8 @@ export function Lightbox({
        * - key={src} resets transform state whenever the photo changes.
        */}
       <div
+        ref={photoAreaRef}
+        style={{ touchAction: "none" }}
         onPointerDown={(e) => {
           pointerStart.current = { x: e.clientX, y: e.clientY };
           wasDragged.current = false;
@@ -263,6 +427,16 @@ export function Lightbox({
         }}
         onClick={(e) => {
           e.stopPropagation();
+          if (suppressTouchClick.current) {
+            suppressTouchClick.current = false;
+            wasDragged.current = false;
+            if (suppressTouchClickTimeout.current) {
+              clearTimeout(suppressTouchClickTimeout.current);
+              suppressTouchClickTimeout.current = null;
+            }
+            e.preventDefault();
+            return;
+          }
           if (wasDragged.current) return;
           const image = imageRef.current;
           if (!image?.naturalWidth || !image.naturalHeight) return;
@@ -286,6 +460,14 @@ export function Lightbox({
           doubleClick={{ mode: "toggle" }}
           wheel={{ step: 0.1 }}
           centerOnInit
+          panning={{ disabled: !isZoomed }}
+          onTransform={(_, state) => {
+            const isZoomed = state.scale > 1.01;
+            if (zoomedRef.current !== isZoomed) {
+              zoomedRef.current = isZoomed;
+              setIsZoomed(isZoomed);
+            }
+          }}
         >
           {({ zoomIn, zoomOut }) => (
             <>

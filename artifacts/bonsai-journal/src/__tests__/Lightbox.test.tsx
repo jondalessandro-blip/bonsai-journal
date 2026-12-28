@@ -1,17 +1,34 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+
+const transformHarness = vi.hoisted(() => ({
+  onTransform: null as null | ((ref: unknown, state: { scale: number }) => void),
+}));
 
 vi.mock("react-zoom-pan-pinch", () => ({
   TransformWrapper: ({
     children,
+    panning,
+    onTransform,
   }: {
     children: (controls: { zoomIn: () => void; zoomOut: () => void }) => React.ReactNode;
-  }) =>
-    children({
-      zoomIn: vi.fn(),
-      zoomOut: vi.fn(),
-    }),
+    panning: { disabled: boolean };
+    onTransform: (ref: unknown, state: { scale: number }) => void;
+  }) => {
+    transformHarness.onTransform = onTransform;
+    return (
+      <div
+        data-testid="transform-wrapper"
+        data-panning-disabled={String(panning.disabled)}
+      >
+        {children({
+          zoomIn: vi.fn(),
+          zoomOut: vi.fn(),
+        })}
+      </div>
+    );
+  },
   TransformComponent: ({ children, wrapperStyle, contentStyle }: {
     children: React.ReactNode;
     wrapperStyle: React.CSSProperties;
@@ -30,9 +47,13 @@ describe("Lightbox photo notes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     onSaveNote.mockResolvedValue(undefined);
+    transformHarness.onTransform = null;
   });
 
-  function renderLightbox(note: string | null = null) {
+  function renderLightbox(
+    note: string | null = null,
+    { hasPrev = true, hasNext = true }: { hasPrev?: boolean; hasNext?: boolean } = {},
+  ) {
     return render(
       <Lightbox
         src="https://example.com/tree.jpg"
@@ -40,8 +61,8 @@ describe("Lightbox photo notes", () => {
         onClose={onClose}
         onPrev={onPrev}
         onNext={onNext}
-        hasPrev
-        hasNext
+        hasPrev={hasPrev}
+        hasNext={hasNext}
         note={note}
         onSaveNote={onSaveNote}
       />,
@@ -60,6 +81,164 @@ describe("Lightbox photo notes", () => {
     });
     return image;
   }
+
+  function dispatchTouch(
+    type: "touchstart" | "touchmove" | "touchend" | "touchcancel",
+    target: Element,
+    touches: Array<{ clientX: number; clientY: number }>,
+    changedTouches = touches,
+  ) {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperties(event, {
+      touches: { value: touches },
+      changedTouches: { value: changedTouches },
+    });
+    fireEvent(target, event);
+  }
+
+  function swipe(
+    start: { clientX: number; clientY: number },
+    end: { clientX: number; clientY: number },
+    { hasSecondFinger = false }: { hasSecondFinger?: boolean } = {},
+  ) {
+    const target = screen.getByTestId("zoom-window");
+    dispatchTouch("touchstart", target, [start]);
+    if (hasSecondFinger) {
+      const secondFinger = { clientX: start.clientX + 10, clientY: start.clientY };
+      dispatchTouch("touchstart", target, [start, secondFinger]);
+      dispatchTouch("touchmove", target, [end, secondFinger]);
+      dispatchTouch("touchend", target, [secondFinger], [end]);
+      dispatchTouch("touchend", target, [], [secondFinger]);
+    } else {
+      dispatchTouch("touchmove", target, [end]);
+      dispatchTouch("touchend", target, [], [end]);
+    }
+  }
+
+  function setScale(scale: number) {
+    act(() => transformHarness.onTransform?.({}, { scale }));
+  }
+
+  it("disables panning at normal size and enables it only above 1.01 scale", () => {
+    renderLightbox();
+    expect(screen.getByTestId("transform-wrapper")).toHaveAttribute("data-panning-disabled", "true");
+
+    setScale(1.01);
+    expect(screen.getByTestId("transform-wrapper")).toHaveAttribute("data-panning-disabled", "true");
+
+    setScale(1.02);
+    expect(screen.getByTestId("transform-wrapper")).toHaveAttribute("data-panning-disabled", "false");
+
+    setScale(1);
+    expect(screen.getByTestId("transform-wrapper")).toHaveAttribute("data-panning-disabled", "true");
+  });
+
+  it("moves to the next photo on a left swipe without closing the viewer", () => {
+    renderLightbox();
+    const image = setPhotoBounds();
+    swipe({ clientX: 240, clientY: 300 }, { clientX: 170, clientY: 310 });
+    fireEvent.click(image, { clientX: 100, clientY: 400 });
+
+    expect(onNext).toHaveBeenCalledOnce();
+    expect(onPrev).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("moves to the previous photo on a right swipe", () => {
+    renderLightbox();
+    swipe({ clientX: 170, clientY: 300 }, { clientX: 240, clientY: 310 });
+
+    expect(onPrev).toHaveBeenCalledOnce();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when swiping past the first or last photo", () => {
+    const firstPhoto = renderLightbox(null, { hasPrev: false, hasNext: true });
+    swipe({ clientX: 170, clientY: 300 }, { clientX: 240, clientY: 300 });
+    expect(onPrev).not.toHaveBeenCalled();
+    firstPhoto.unmount();
+
+    renderLightbox(null, { hasPrev: true, hasNext: false });
+    swipe({ clientX: 240, clientY: 300 }, { clientX: 170, clientY: 300 });
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it("ignores a swipe shorter than 50 pixels", () => {
+    renderLightbox();
+    swipe({ clientX: 200, clientY: 300 }, { clientX: 155, clientY: 300 });
+
+    expect(onPrev).not.toHaveBeenCalled();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it("ignores a mostly vertical swipe", () => {
+    renderLightbox();
+    swipe({ clientX: 200, clientY: 300 }, { clientX: 270, clientY: 400 });
+
+    expect(onPrev).not.toHaveBeenCalled();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it("cancels a swipe when a second finger touches", () => {
+    renderLightbox();
+    swipe(
+      { clientX: 240, clientY: 300 },
+      { clientX: 160, clientY: 300 },
+      { hasSecondFinger: true },
+    );
+
+    expect(onPrev).not.toHaveBeenCalled();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it("does not navigate from mouse movement or a touch that starts on a button or note panel", () => {
+    renderLightbox("A saved note");
+    const zoomWindow = screen.getByTestId("zoom-window");
+    fireEvent(zoomWindow, new MouseEvent("pointerdown", {
+      bubbles: true,
+      clientX: 240,
+      clientY: 300,
+      buttons: 1,
+    }));
+    fireEvent(zoomWindow, new MouseEvent("pointermove", {
+      bubbles: true,
+      clientX: 160,
+      clientY: 300,
+      buttons: 1,
+    }));
+    fireEvent(zoomWindow, new MouseEvent("pointerup", { bubbles: true }));
+
+    const button = screen.getByRole("button", { name: "Zoom in" });
+    dispatchTouch("touchstart", button, [{ clientX: 240, clientY: 300 }]);
+    dispatchTouch("touchmove", button, [{ clientX: 160, clientY: 300 }]);
+    dispatchTouch("touchend", button, [], [{ clientX: 160, clientY: 300 }]);
+    const notePanel = screen.getByRole("region", { name: "Photo note" });
+    dispatchTouch("touchstart", notePanel, [{ clientX: 240, clientY: 300 }]);
+    dispatchTouch("touchmove", notePanel, [{ clientX: 160, clientY: 300 }]);
+    dispatchTouch("touchend", notePanel, [], [{ clientX: 160, clientY: 300 }]);
+
+    expect(onPrev).not.toHaveBeenCalled();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it("does not change photos when the touch starts zoomed in", () => {
+    renderLightbox();
+    setScale(2);
+    swipe({ clientX: 240, clientY: 300 }, { clientX: 160, clientY: 300 });
+
+    expect(onPrev).not.toHaveBeenCalled();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it("ignores swipes while editing a photo note", async () => {
+    const user = userEvent.setup();
+    renderLightbox();
+    await user.click(screen.getByRole("button", { name: "Add a note" }));
+    swipe({ clientX: 240, clientY: 300 }, { clientX: 160, clientY: 300 });
+
+    expect(onPrev).not.toHaveBeenCalled();
+    expect(onNext).not.toHaveBeenCalled();
+  });
 
   it("uses a full-screen zoom window and enlarges the contained photo to fit", () => {
     renderLightbox();
