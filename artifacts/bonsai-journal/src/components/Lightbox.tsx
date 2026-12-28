@@ -9,7 +9,11 @@ import {
   Pencil,
   Loader2,
 } from "lucide-react";
-import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
+import {
+  TransformWrapper,
+  TransformComponent,
+  type ReactZoomPanPinchRef,
+} from "react-zoom-pan-pinch";
 import { isStandaloneDisplayMode, useCloseWarning } from "@/hooks/use-close-warning";
 
 interface LightboxProps {
@@ -45,11 +49,13 @@ export function Lightbox({
   const [isZoomed, setIsZoomed] = useState(false);
   const transitionInProgress = useRef(false);
   const imageRef = useRef<HTMLImageElement>(null);
+  const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
   const photoAreaRef = useRef<HTMLDivElement>(null);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const wasDragged = useRef(false);
   const zoomedRef = useRef(false);
+  const previousTap = useRef<{ x: number; y: number; time: number } | null>(null);
   const editingRef = useRef(isEditingNote);
   const swipeStart = useRef<{
     x: number;
@@ -59,12 +65,36 @@ export function Lightbox({
     canSwipe: boolean;
     cancelled: boolean;
     moved: boolean;
+    pinched: boolean;
   } | null>(null);
   const suppressTouchClick = useRef(false);
   const suppressTouchClickTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isBusy = isSavingNote || isSubmittingNote;
 
   useCloseWarning(isStandaloneDisplayMode());
+
+  const toggleZoomAt = (screenX: number, screenY: number) => {
+    const transform = transformRef.current;
+    const photoArea = photoAreaRef.current;
+    if (!transform || !photoArea) return;
+
+    if (transform.state.scale > 1.01) {
+      transform.resetTransform(200);
+      return;
+    }
+
+    const bounds = photoArea.getBoundingClientRect();
+    const pointX = screenX - bounds.left;
+    const pointY = screenY - bounds.top;
+    const { scale, positionX, positionY } = transform.state;
+    const nextScale = 2.5;
+    const scaleRatio = nextScale / scale;
+    const nextX = pointX - (pointX - positionX) * scaleRatio;
+    const nextY = pointY - (pointY - positionY) * scaleRatio;
+    transform.setTransform(nextX, nextY, nextScale, 200);
+  };
+  const toggleZoomAtRef = useRef(toggleZoomAt);
+  toggleZoomAtRef.current = toggleZoomAt;
 
   const cancelNoteEdit = () => {
     if (isBusy) return;
@@ -129,6 +159,7 @@ export function Lightbox({
     zoomedRef.current = false;
     setIsZoomed(false);
     swipeStart.current = null;
+    previousTap.current = null;
   }, [src]);
 
   useEffect(() => {
@@ -152,7 +183,9 @@ export function Lightbox({
         if (swipeStart.current) {
           swipeStart.current.cancelled = true;
           swipeStart.current.moved = true;
+          swipeStart.current.pinched = true;
         }
+        previousTap.current = null;
         return;
       }
       if (swipeStart.current) return;
@@ -180,6 +213,7 @@ export function Lightbox({
         canSwipe,
         cancelled: !canSwipe,
         moved: false,
+        pinched: false,
       };
     };
 
@@ -189,6 +223,8 @@ export function Lightbox({
       if (event.touches.length > 1) {
         start.cancelled = true;
         start.moved = true;
+        start.pinched = true;
+        previousTap.current = null;
         return;
       }
       const touch = event.touches[0];
@@ -222,6 +258,24 @@ export function Lightbox({
       const moved = start.moved || Math.hypot(deltaX, deltaY) > 5;
       if (moved) suppressClick();
 
+      if (!moved && !start.pinched && !editingRef.current) {
+        const time = Date.now();
+        const priorTap = previousTap.current;
+        if (
+          priorTap &&
+          time - priorTap.time <= 350 &&
+          Math.hypot(endX - priorTap.x, endY - priorTap.y) <= 30
+        ) {
+          previousTap.current = null;
+          event.preventDefault();
+          toggleZoomAtRef.current(endX, endY);
+        } else {
+          previousTap.current = { x: endX, y: endY, time };
+        }
+      } else {
+        previousTap.current = null;
+      }
+
       if (
         !start.canSwipe ||
         start.cancelled ||
@@ -245,15 +299,15 @@ export function Lightbox({
         start.cancelled = true;
         start.moved = true;
         swipeStart.current = null;
+        previousTap.current = null;
         suppressClick();
       }
     };
 
-    const options: AddEventListenerOptions = { capture: true, passive: true };
-    lightbox.addEventListener("touchstart", onTouchStart, options);
-    lightbox.addEventListener("touchmove", onTouchMove, options);
-    lightbox.addEventListener("touchend", onTouchEnd, options);
-    lightbox.addEventListener("touchcancel", onTouchCancel, options);
+    lightbox.addEventListener("touchstart", onTouchStart, { capture: true, passive: true });
+    lightbox.addEventListener("touchmove", onTouchMove, { capture: true, passive: true });
+    lightbox.addEventListener("touchend", onTouchEnd, { capture: true, passive: false });
+    lightbox.addEventListener("touchcancel", onTouchCancel, { capture: true, passive: true });
 
     return () => {
       lightbox.removeEventListener("touchstart", onTouchStart, true);
@@ -451,13 +505,24 @@ export function Lightbox({
             void runAfterSaving(onClose);
           }
         }}
+        onDoubleClick={(event) => {
+          event.stopPropagation();
+          if (
+            wasDragged.current ||
+            (event.target instanceof Element && event.target.closest("button"))
+          ) {
+            return;
+          }
+          toggleZoomAt(event.clientX, event.clientY);
+        }}
       >
         <TransformWrapper
           key={src}
           initialScale={1}
           minScale={0.5}
           maxScale={8}
-          doubleClick={{ mode: "toggle" }}
+          ref={(ref) => { transformRef.current = ref; }}
+          doubleClick={{ disabled: true }}
           wheel={{ step: 0.1 }}
           centerOnInit
           panning={{ disabled: !isZoomed }}

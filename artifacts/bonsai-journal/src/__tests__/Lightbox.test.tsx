@@ -3,7 +3,10 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 
 const transformHarness = vi.hoisted(() => ({
-  onTransform: null as null | ((ref: unknown, state: { scale: number }) => void),
+  onTransform: null as null | ((ref: unknown, state: { scale: number; positionX: number; positionY: number }) => void),
+  state: { scale: 1, positionX: 0, positionY: 0 },
+  setTransformCalls: [] as Array<[number, number, number, number]>,
+  resetTransformCalls: [] as number[],
 }));
 
 vi.mock("react-zoom-pan-pinch", () => ({
@@ -11,16 +14,37 @@ vi.mock("react-zoom-pan-pinch", () => ({
     children,
     panning,
     onTransform,
+    ref,
+    doubleClick,
   }: {
     children: (controls: { zoomIn: () => void; zoomOut: () => void }) => React.ReactNode;
     panning: { disabled: boolean };
-    onTransform: (ref: unknown, state: { scale: number }) => void;
+    onTransform: (ref: unknown, state: { scale: number; positionX: number; positionY: number }) => void;
+    ref?: (ref: unknown) => void;
+    doubleClick: { disabled?: boolean };
   }) => {
     transformHarness.onTransform = onTransform;
+    const instance = {
+      get state() {
+        return transformHarness.state;
+      },
+      setTransform: (positionX: number, positionY: number, scale: number, animationTime: number) => {
+        transformHarness.setTransformCalls.push([positionX, positionY, scale, animationTime]);
+        transformHarness.state = { scale, positionX, positionY };
+        onTransform(instance, transformHarness.state);
+      },
+      resetTransform: (animationTime: number) => {
+        transformHarness.resetTransformCalls.push(animationTime);
+        transformHarness.state = { scale: 1, positionX: 0, positionY: 0 };
+        onTransform(instance, transformHarness.state);
+      },
+    };
+    ref?.(instance);
     return (
       <div
         data-testid="transform-wrapper"
         data-panning-disabled={String(panning.disabled)}
+        data-double-click-disabled={String(doubleClick.disabled)}
       >
         {children({
           zoomIn: vi.fn(),
@@ -48,6 +72,9 @@ describe("Lightbox photo notes", () => {
     vi.clearAllMocks();
     onSaveNote.mockResolvedValue(undefined);
     transformHarness.onTransform = null;
+    transformHarness.state = { scale: 1, positionX: 0, positionY: 0 };
+    transformHarness.setTransformCalls = [];
+    transformHarness.resetTransformCalls = [];
   });
 
   function renderLightbox(
@@ -94,6 +121,13 @@ describe("Lightbox photo notes", () => {
       changedTouches: { value: changedTouches },
     });
     fireEvent(target, event);
+    return event;
+  }
+
+  function tap(point: { clientX: number; clientY: number }) {
+    const target = screen.getByTestId("zoom-window");
+    dispatchTouch("touchstart", target, [point]);
+    return dispatchTouch("touchend", target, [], [point]);
   }
 
   function swipe(
@@ -116,7 +150,17 @@ describe("Lightbox photo notes", () => {
   }
 
   function setScale(scale: number) {
-    act(() => transformHarness.onTransform?.({}, { scale }));
+    act(() => {
+      transformHarness.state = { ...transformHarness.state, scale };
+      transformHarness.onTransform?.({}, transformHarness.state);
+    });
+  }
+
+  function setTransformState(scale: number, positionX: number, positionY: number) {
+    act(() => {
+      transformHarness.state = { scale, positionX, positionY };
+      transformHarness.onTransform?.({}, transformHarness.state);
+    });
   }
 
   it("disables panning at normal size and enables it only above 1.01 scale", () => {
@@ -131,6 +175,67 @@ describe("Lightbox photo notes", () => {
 
     setScale(1);
     expect(screen.getByTestId("transform-wrapper")).toHaveAttribute("data-panning-disabled", "true");
+  });
+
+  it("zooms to 2.5 around a double-tapped point and prevents the simulated click", () => {
+    vi.useFakeTimers();
+    renderLightbox();
+    setTransformState(0.8, -20, 10);
+
+    tap({ clientX: 100, clientY: 200 });
+    act(() => vi.advanceTimersByTime(120));
+    const secondTap = tap({ clientX: 100, clientY: 200 });
+
+    expect(secondTap.defaultPrevented).toBe(true);
+    expect(transformHarness.setTransformCalls).toEqual([[-275, -393.75, 2.5, 200]]);
+    expect(transformHarness.resetTransformCalls).toEqual([]);
+    expect(onNext).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it("returns to normal size on a double tap while zoomed and allows swiping afterward", () => {
+    vi.useFakeTimers();
+    renderLightbox();
+    setTransformState(2, -120, -80);
+
+    tap({ clientX: 100, clientY: 200 });
+    act(() => vi.advanceTimersByTime(100));
+    tap({ clientX: 100, clientY: 200 });
+
+    expect(transformHarness.resetTransformCalls).toEqual([200]);
+    expect(screen.getByTestId("transform-wrapper")).toHaveAttribute("data-panning-disabled", "true");
+    swipe({ clientX: 240, clientY: 300 }, { clientX: 170, clientY: 300 });
+    expect(onNext).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it("does not zoom when the taps finish more than 350 milliseconds apart", () => {
+    vi.useFakeTimers();
+    renderLightbox();
+
+    tap({ clientX: 100, clientY: 200 });
+    act(() => vi.advanceTimersByTime(351));
+    tap({ clientX: 100, clientY: 200 });
+
+    expect(transformHarness.setTransformCalls).toEqual([]);
+    expect(transformHarness.resetTransformCalls).toEqual([]);
+    vi.useRealTimers();
+  });
+
+  it("uses the same zoom toggle for mouse double-clicks and ignores buttons", () => {
+    renderLightbox();
+    const image = setPhotoBounds();
+    fireEvent.doubleClick(image, { clientX: 100, clientY: 200 });
+
+    expect(transformHarness.setTransformCalls).toEqual([[-150, -300, 2.5, 200]]);
+    fireEvent.doubleClick(screen.getByRole("button", { name: "Zoom in" }), {
+      clientX: 100,
+      clientY: 200,
+    });
+    expect(transformHarness.setTransformCalls).toHaveLength(1);
+    expect(screen.getByTestId("transform-wrapper")).toHaveAttribute("data-double-click-disabled", "true");
   });
 
   it("moves to the next photo on a left swipe without closing the viewer", () => {
