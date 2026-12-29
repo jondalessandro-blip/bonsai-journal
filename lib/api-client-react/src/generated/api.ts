@@ -45,6 +45,7 @@ import type {
   ListUpcomingRemindersParams,
   NotificationPublicKey,
   NotificationSendResult,
+  NotificationStatus,
   NotificationSubscriptionDeleteInput,
   NotificationSubscriptionInput,
   NotificationSubscriptionResult,
@@ -2293,6 +2294,83 @@ export function useGetNotificationPublicKey<TData = Awaited<ReturnType<typeof ge
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetNotificationPublicKeyQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetNotificationStatusUrl = () => {
+
+
+
+
+  return `/api/notifications/status`
+}
+
+/**
+ * @summary Get the current user's notification preference
+ */
+export const getNotificationStatus = async ( options?: RequestInit): Promise<NotificationStatus> => {
+
+  return customFetch<NotificationStatus>(getGetNotificationStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNotificationStatusQueryKey = () => {
+    return [
+    `/api/notifications/status`
+    ] as const;
+    }
+
+
+export const getGetNotificationStatusQueryOptions = <TData = Awaited<ReturnType<typeof getNotificationStatus>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getNotificationStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetNotificationStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNotificationStatus>>> = ({ signal }) => getNotificationStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNotificationStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetNotificationStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getNotificationStatus>>>
+export type GetNotificationStatusQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get the current user's notification preference
+ */
+
+export function useGetNotificationStatus<TData = Awaited<ReturnType<typeof getNotificationStatus>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getNotificationStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetNotificationStatusQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

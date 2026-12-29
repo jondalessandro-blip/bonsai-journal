@@ -9,6 +9,7 @@ vi.mock("@clerk/express", () => ({
 const {
   state,
   pushSubscriptionsTable,
+  notificationPreferencesTable,
   careRemindersTable,
   treesTable,
   mockSelect,
@@ -28,6 +29,11 @@ const {
     lastDigestDate: "push_subscriptions.lastDigestDate",
     createdAt: "push_subscriptions.createdAt",
   };
+  const notificationPreferencesTable = {
+    userId: "notification_preferences.userId",
+    wantsNotifications: "notification_preferences.wantsNotifications",
+    updatedAt: "notification_preferences.updatedAt",
+  };
   const careRemindersTable = {
     treeId: "care_reminders.treeId",
     dueDate: "care_reminders.dueDate",
@@ -40,8 +46,9 @@ const {
   };
   const state: {
     subscriptions: Array<Record<string, any>>;
+    preferences: Array<Record<string, any>>;
     reminders: Array<Record<string, any>>;
-  } = { subscriptions: [], reminders: [] };
+  } = { subscriptions: [], preferences: [], reminders: [] };
   const getConditionValue = (condition: any, column: unknown): unknown => {
     if (!condition || typeof condition !== "object") return undefined;
     if (condition.kind === "eq" && condition.column === column) return condition.value;
@@ -54,21 +61,37 @@ const {
 
   const mockSelect = vi.fn(() => {
     let table: unknown;
+    let condition: unknown;
     const chain: Record<string, any> = {};
     chain.from = (value: unknown) => {
       table = value;
       return chain;
     };
     chain.innerJoin = () => chain;
-    chain.where = () => chain;
+    chain.where = (value: unknown) => {
+      condition = value;
+      return chain;
+    };
     chain.groupBy = () => chain;
     chain.then = (
       resolve: (rows: Array<Record<string, any>>) => unknown,
       reject?: (reason: unknown) => unknown,
     ) =>
-      Promise.resolve(
-        table === pushSubscriptionsTable ? state.subscriptions : state.reminders,
-      ).then(resolve, reject);
+      Promise.resolve().then(() => {
+        if (table === pushSubscriptionsTable) {
+          const userId = getConditionValue(condition, pushSubscriptionsTable.userId);
+          return state.subscriptions.filter(
+            (subscription) => userId === undefined || subscription.userId === userId,
+          );
+        }
+        if (table === notificationPreferencesTable) {
+          const userId = getConditionValue(condition, notificationPreferencesTable.userId);
+          return state.preferences.filter(
+            (preference) => userId === undefined || preference.userId === userId,
+          );
+        }
+        return state.reminders;
+      }).then(resolve, reject);
     return chain;
   });
 
@@ -93,24 +116,39 @@ const {
     return chain;
   });
 
-  const mockInsert = vi.fn(() => {
-    let values: Record<string, any>;
+  const mockInsert = vi.fn((table: unknown) => {
+    let values: Record<string, any> = {};
     const chain: Record<string, any> = {};
     chain.values = (value: Record<string, any>) => {
       values = value;
       return chain;
     };
     chain.onConflictDoUpdate = ({ set }: { set: Record<string, any> }) => {
-      const existing = state.subscriptions.find(
-        (row) => row.endpoint === values.endpoint,
-      );
-      if (existing) Object.assign(existing, set);
-      else {
-        state.subscriptions.push({
-          id: `subscription-${state.subscriptions.length + 1}`,
-          lastDigestDate: null,
-          ...values,
-        });
+      if (table === notificationPreferencesTable) {
+        const existing = state.preferences.find((row) => row.userId === values.userId);
+        if (existing) Object.assign(existing, set);
+        else state.preferences.push({ ...values, ...set });
+      } else {
+        const existing = state.subscriptions.find(
+          (row) => row.endpoint === values.endpoint,
+        );
+        if (existing) Object.assign(existing, set);
+        else {
+          state.subscriptions.push({
+            id: `subscription-${state.subscriptions.length + 1}`,
+            lastDigestDate: null,
+            ...values,
+          });
+        }
+      }
+      return chain;
+    };
+    chain.onConflictDoNothing = () => {
+      if (
+        table === notificationPreferencesTable &&
+        !state.preferences.some((row) => row.userId === values.userId)
+      ) {
+        state.preferences.push({ ...values, updatedAt: new Date() });
       }
       return chain;
     };
@@ -141,6 +179,7 @@ const {
   return {
     state,
     pushSubscriptionsTable,
+    notificationPreferencesTable,
     careRemindersTable,
     treesTable,
     mockSelect,
@@ -160,6 +199,7 @@ vi.mock("@workspace/db", () => ({
     update: mockUpdate,
   },
   pushSubscriptionsTable,
+  notificationPreferencesTable,
   careRemindersTable,
   treesTable,
 }));
@@ -229,6 +269,7 @@ describe("notification routes", () => {
     vi.stubEnv("DIGEST_CRON_SECRET", CRON_SECRET);
     vi.mocked(getAuth).mockReturnValue({ userId: USER_ID } as never);
     state.subscriptions = [];
+    state.preferences = [];
     state.reminders = [];
     mockSendNotification.mockResolvedValue({});
   });
@@ -255,9 +296,19 @@ describe("notification routes", () => {
   it("returns a clear 503 when VAPID settings are missing", async () => {
     vi.stubEnv("VAPID_PRIVATE_KEY", "");
     const response = await request(app).get("/api/notifications/public-key");
+    const statusResponse = await request(app).get("/api/notifications/status");
 
     expect(response.status).toBe(503);
     expect(response.body.error).toContain("VAPID_PUBLIC_KEY");
+    expect(statusResponse.status).toBe(503);
+  });
+
+  it("requires a signed-in user for notification status", async () => {
+    vi.mocked(getAuth).mockReturnValue(null as never);
+
+    const response = await request(app).get("/api/notifications/status");
+
+    expect(response.status).toBe(401);
   });
 
   it("does not send a digest when the user has no eligible reminders", async () => {
@@ -314,7 +365,7 @@ describe("notification routes", () => {
     expect(state.subscriptions[0].lastDigestDate).toBe(getTorontoDate());
   });
 
-  it("removes subscriptions when the push service returns 410", async () => {
+  it("preserves the notification preference when the push service expires a subscription", async () => {
     state.subscriptions = [{
       id: "subscription-1",
       userId: USER_ID,
@@ -333,6 +384,126 @@ describe("notification routes", () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ sent: 0, removed: 1 });
     expect(state.subscriptions).toHaveLength(0);
+    expect(state.preferences).toMatchObject([
+      { userId: USER_ID, wantsNotifications: true },
+    ]);
+  });
+
+  it("does not overwrite a false preference when a subscription expires", async () => {
+    state.subscriptions = [{
+      id: "subscription-1",
+      userId: USER_ID,
+      endpoint: "https://push.example/device-1",
+      p256dh: "p256",
+      auth: "auth",
+      userAgent: null,
+      lastDigestDate: null,
+      createdAt: new Date(),
+    }];
+    state.preferences = [{
+      userId: USER_ID,
+      wantsNotifications: false,
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    }];
+    mockSendNotification.mockRejectedValue(
+      Object.assign(new Error("gone"), { statusCode: 410 }),
+    );
+
+    const response = await request(app).post("/api/notifications/test");
+
+    expect(response.status).toBe(200);
+    expect(state.preferences).toMatchObject([
+      { userId: USER_ID, wantsNotifications: false },
+    ]);
+  });
+
+  it("turns off the preference when the last subscription is deleted", async () => {
+    state.subscriptions = [{
+      id: "subscription-1",
+      userId: USER_ID,
+      endpoint: "https://push.example/device-1",
+      p256dh: "p256",
+      auth: "auth",
+      userAgent: null,
+      lastDigestDate: null,
+      createdAt: new Date(),
+    }];
+    state.preferences = [{
+      userId: USER_ID,
+      wantsNotifications: true,
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    }];
+
+    const response = await request(app)
+      .delete("/api/notifications/subscriptions")
+      .send({ endpoint: "https://push.example/device-1" });
+
+    expect(response.status).toBe(200);
+    expect(state.subscriptions).toHaveLength(0);
+    expect(state.preferences).toMatchObject([
+      { userId: USER_ID, wantsNotifications: false },
+    ]);
+  });
+
+  it("leaves the preference unchanged when another subscription remains", async () => {
+    state.subscriptions = [
+      {
+        id: "subscription-1",
+        userId: USER_ID,
+        endpoint: "https://push.example/device-1",
+        p256dh: "p256",
+        auth: "auth",
+        userAgent: null,
+        lastDigestDate: null,
+        createdAt: new Date(),
+      },
+      {
+        id: "subscription-2",
+        userId: USER_ID,
+        endpoint: "https://push.example/device-2",
+        p256dh: "p256",
+        auth: "auth",
+        userAgent: null,
+        lastDigestDate: null,
+        createdAt: new Date(),
+      },
+    ];
+    const existingPreference = {
+      userId: USER_ID,
+      wantsNotifications: true,
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    };
+    state.preferences = [existingPreference];
+
+    const response = await request(app)
+      .delete("/api/notifications/subscriptions")
+      .send({ endpoint: "https://push.example/device-1" });
+
+    expect(response.status).toBe(200);
+    expect(state.subscriptions).toHaveLength(1);
+    expect(state.preferences).toEqual([existingPreference]);
+  });
+
+  it("falls back to saved subscriptions when no preference row exists", async () => {
+    state.subscriptions = [{
+      id: "subscription-1",
+      userId: USER_ID,
+      endpoint: "https://push.example/device-1",
+      p256dh: "p256",
+      auth: "auth",
+      userAgent: null,
+      lastDigestDate: null,
+      createdAt: new Date(),
+    }];
+
+    const optedIn = await request(app).get("/api/notifications/status");
+    state.subscriptions = [];
+    const noSubscriptions = await request(app).get("/api/notifications/status");
+
+    expect(optedIn.status).toBe(200);
+    expect(optedIn.body).toEqual({ wantsNotifications: true });
+    expect(noSubscriptions.status).toBe(200);
+    expect(noSubscriptions.body).toEqual({ wantsNotifications: false });
   });
 
   it("updates an existing endpoint instead of creating a duplicate", async () => {
@@ -352,5 +523,8 @@ describe("notification routes", () => {
       p256dh: "new-p256",
       auth: "new-auth",
     });
+    expect(state.preferences).toMatchObject([
+      { userId: USER_ID, wantsNotifications: true },
+    ]);
   });
 });

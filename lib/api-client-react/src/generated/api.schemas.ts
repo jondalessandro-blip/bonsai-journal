@@ -9,6 +9,10 @@ export interface NotificationPublicKey {
   publicKey: string;
 }
 
+export interface NotificationStatus {
+  wantsNotifications: boolean;
+}
+
 export type NotificationSubscriptionInputKeys = {
   /** @minLength 1 */
   p256dh: string;

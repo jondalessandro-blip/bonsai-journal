@@ -5,11 +5,13 @@ import { sendNotification, setVapidDetails } from "web-push";
 import {
   db,
   careRemindersTable,
+  notificationPreferencesTable,
   pushSubscriptionsTable,
   treesTable,
 } from "@workspace/db";
 import {
   DeleteNotificationSubscriptionBody,
+  GetNotificationStatusResponse,
   SaveNotificationSubscriptionBody,
 } from "@workspace/api-zod";
 import { requireAuth, type AuthedRequest } from "../middlewares/requireAuth";
@@ -122,6 +124,26 @@ async function removeSubscription(subscription: Subscription): Promise<number> {
   return removed.length;
 }
 
+async function setNotificationPreference(
+  userId: string,
+  wantsNotifications: boolean,
+): Promise<void> {
+  await db
+    .insert(notificationPreferencesTable)
+    .values({ userId, wantsNotifications })
+    .onConflictDoUpdate({
+      target: notificationPreferencesTable.userId,
+      set: { wantsNotifications, updatedAt: new Date() },
+    });
+}
+
+async function preserveNotificationPreference(userId: string): Promise<void> {
+  await db
+    .insert(notificationPreferencesTable)
+    .values({ userId, wantsNotifications: true })
+    .onConflictDoNothing();
+}
+
 async function sendAndCleanUp(
   subscriptions: Subscription[],
   payload: PushPayload,
@@ -142,6 +164,7 @@ async function sendAndCleanUp(
       const statusCode = getPushStatusCode(error);
       if (statusCode === 404 || statusCode === 410) {
         try {
+          await preserveNotificationPreference(subscription.userId);
           removed += await removeSubscription(subscription);
         } catch (cleanupError) {
           logger.error(
@@ -177,6 +200,30 @@ router.get(
   },
 );
 
+router.get(
+  "/notifications/status",
+  requireAuth,
+  requireVapidConfiguration,
+  async (req, res): Promise<void> => {
+    const userId = (req as AuthedRequest).userId;
+    const [preference] = await db
+      .select()
+      .from(notificationPreferencesTable)
+      .where(eq(notificationPreferencesTable.userId, userId));
+
+    let wantsNotifications = preference?.wantsNotifications;
+    if (wantsNotifications === undefined) {
+      const subscriptions = await db
+        .select()
+        .from(pushSubscriptionsTable)
+        .where(eq(pushSubscriptionsTable.userId, userId));
+      wantsNotifications = subscriptions.length > 0;
+    }
+
+    res.json(GetNotificationStatusResponse.parse({ wantsNotifications }));
+  },
+);
+
 router.post(
   "/notifications/subscriptions",
   requireAuth,
@@ -208,6 +255,7 @@ router.post(
           userAgent: req.get("user-agent") ?? null,
         },
       });
+    await setNotificationPreference(userId, true);
     res.json({ success: true });
   },
 );
@@ -223,14 +271,22 @@ router.delete(
       return;
     }
 
+    const userId = (req as AuthedRequest).userId;
     await db
       .delete(pushSubscriptionsTable)
       .where(
         and(
           eq(pushSubscriptionsTable.endpoint, parsed.data.endpoint),
-          eq(pushSubscriptionsTable.userId, (req as AuthedRequest).userId),
+          eq(pushSubscriptionsTable.userId, userId),
         ),
       );
+    const remainingSubscriptions = await db
+      .select()
+      .from(pushSubscriptionsTable)
+      .where(eq(pushSubscriptionsTable.userId, userId));
+    if (remainingSubscriptions.length === 0) {
+      await setNotificationPreference(userId, false);
+    }
     res.json({ success: true });
   },
 );

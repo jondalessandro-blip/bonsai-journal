@@ -36,6 +36,7 @@ export * from './listTreesTagsMode';
 export * from './listUpcomingRemindersParams';
 export * from './notificationPublicKey';
 export * from './notificationSendResult';
+export * from './notificationStatus';
 export * from './notificationSubscriptionDeleteInput';
 export * from './notificationSubscriptionInput';
 export * from './notificationSubscriptionInputKeys';

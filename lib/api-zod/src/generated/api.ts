@@ -881,6 +881,14 @@ export const GetNotificationPublicKeyResponse = zod.object({
 
 
 /**
+ * @summary Get the current user's notification preference
+ */
+export const GetNotificationStatusResponse = zod.object({
+  "wantsNotifications": zod.boolean()
+})
+
+
+/**
  * @summary Save or update a web push subscription
  */
 

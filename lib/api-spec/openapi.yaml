@@ -752,6 +752,23 @@ paths:
         "503":
           description: Push notifications are not configured
 
+  /notifications/status:
+    get:
+      operationId: getNotificationStatus
+      tags: [notifications]
+      summary: Get the current user's notification preference
+      responses:
+        "200":
+          description: Notification preference status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationStatus"
+        "401":
+          description: Unauthorized
+        "503":
+          description: Push notifications are not configured
+
   /notifications/subscriptions:
     post:
       operationId: saveNotificationSubscription
@@ -917,6 +934,12 @@ components:
       properties:
         publicKey:
           type: string
+    NotificationStatus:
+      type: object
+      required: [wantsNotifications]
+      properties:
+        wantsNotifications:
+          type: boolean
     NotificationSubscriptionInput:
       type: object
       required: [endpoint, keys]
