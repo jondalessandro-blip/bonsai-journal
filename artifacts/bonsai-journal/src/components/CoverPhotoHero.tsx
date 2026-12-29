@@ -209,7 +209,11 @@ export function CoverPhotoHero({ treeId, serverPhotoUrl, serverCoverPosition }: 
     <div className="w-full">
       <div
         data-testid="cover-photo-hero"
-        style={isPortraitFrame ? { maxHeight: "min(75dvh, 700px)" } : undefined}
+        style={
+          isPortraitFrame
+            ? { width: "min(100%, 56.25dvh, 525px)", marginInline: "auto" }
+            : undefined
+        }
         className={[
           "relative w-full rounded-xl overflow-hidden bg-black shadow-sm",
           isPortraitFrame ? "aspect-[3/4]" : "aspect-[4/3]",

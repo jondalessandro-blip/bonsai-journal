@@ -148,7 +148,10 @@ describe("CoverPhotoHero zoom controls", () => {
     await user.click(portraitButton);
     expect(portraitButton).toHaveAttribute("aria-pressed", "true");
     expect(fitButton).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByTestId("cover-photo-hero")).toHaveClass("aspect-[3/4]");
+    const portraitHero = screen.getByTestId("cover-photo-hero");
+    expect(portraitHero).toHaveClass("aspect-[3/4]");
+    expect(portraitHero.style.width).toBe("min(100%, 56.25dvh, 525px)");
+    expect(portraitHero.style.marginInline).toBe("auto");
     expect(screen.getByTestId("cover-image")).toHaveAttribute("data-cover-mode", "portrait");
 
     await user.click(fitButton);
@@ -164,7 +167,10 @@ describe("CoverPhotoHero zoom controls", () => {
 
     await user.click(landscapeButton);
     expect(landscapeButton).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("cover-photo-hero")).toHaveClass("aspect-[4/3]");
+    const landscapeHero = screen.getByTestId("cover-photo-hero");
+    expect(landscapeHero).toHaveClass("aspect-[4/3]");
+    expect(landscapeHero.style.width).toBe("");
+    expect(landscapeHero.style.marginInline).toBe("");
     expect(screen.getByTestId("cover-image")).toHaveAttribute("data-cover-mode", "landscape");
     expect(screen.getByRole("group", { name: "Cover display" })).toHaveClass("grid-cols-3");
   });
@@ -356,13 +362,14 @@ describe("CoverPhotoHero zoom controls", () => {
     });
   });
 
-  it("keeps landscape hero dimensions and caps portrait hero height", () => {
+  it("keeps landscape full width and limits portrait width", () => {
     const landscape = renderHero({
       serverCoverPosition: { x: 50, y: 50, zoom: 1 },
     });
     const landscapeHero = screen.getByTestId("cover-photo-hero");
     expect(landscapeHero).toHaveClass("aspect-[4/3]");
-    expect(landscapeHero.style.maxHeight).toBe("");
+    expect(landscapeHero.style.width).toBe("");
+    expect(landscapeHero.style.marginInline).toBe("");
     landscape.unmount();
 
     renderHero({
@@ -376,7 +383,9 @@ describe("CoverPhotoHero zoom controls", () => {
     });
     const portraitHero = screen.getByTestId("cover-photo-hero");
     expect(portraitHero).toHaveClass("aspect-[3/4]");
-    expect(portraitHero.style.maxHeight).toBe("min(75dvh, 700px)");
+    expect(portraitHero.style.width).toBe("min(100%, 56.25dvh, 525px)");
+    expect(portraitHero.style.marginInline).toBe("auto");
+    expect(portraitHero.style.maxHeight).toBe("");
   });
 
   it("keeps server position changes out of the active editor and applies them after cancel", async () => {
