@@ -33,7 +33,18 @@ const helpSections: Array<{ title: string; body: string; extraParagraphs?: strin
   },
   {
     title: "Adding a photo",
-    body: "Add a photo any time from a tree's detail page, it gets added to that tree's photo timeline. Photos are arranged by the date taken, oldest first. A new photo gets today's date, but you can change it, which is handy when you're adding older photos: tap the date under a photo, pick the right day, and save, and the photo moves to its proper place in the timeline. To make a photo the cover shown on the Collection page, tap the star on it. The app picks a tall or wide frame to suit your cover photo. To change it, tap Reposition on the tree's page and choose Portrait, Landscape, or Fit whole photo to show the entire picture there and on the Collection page. With Portrait and Landscape, the Collection picture fills its frame, so the edges may be cropped. Tap the photo itself to open it full screen, where you can zoom in and out and add a note about what was going on, like a repotting or a round of pruning. On a phone, swipe left or right to move between photos, or pinch to zoom in and drag to look around. Photos that have a note show a small note icon.",
+    body: "On a tree's page, go to Progression and tap Add Photo. Each new photo automatically becomes the tree's cover, so if you're adding older photos, tap the star on the one you want as the cover when you're done. Photos are arranged by the date taken, oldest first. A new photo gets today's date, but you can change it: tap the date under the photo, pick the right day, and save, and the photo moves to its proper place.",
+  },
+  {
+    title: "Viewing your progress photos",
+    body: "Tap any photo to open it full screen. On a phone, swipe left or right to move between photos. On a computer, use the arrows on the screen or the left and right arrow keys. To look closer, pinch, double tap, or use the plus and minus buttons, then drag to move around the photo. Swiping only changes photos at normal size, so zoom back out first. Tap Add a note to record what was going on, like a repotting or a round of pruning. Photos with a note show a small note icon.",
+  },
+  {
+    title: "Choosing and framing a cover photo",
+    body: "The cover is the main picture on a tree's page and on its card on the Collection page. To choose it, tap the star on any progress photo. The app picks a tall or wide frame to suit the photo. To change it, tap Reposition on the cover. Portrait gives a tall frame, good for upright trees and cascades. Landscape gives a wide frame, good for forests and wide trees. Fit whole photo shows the entire picture, with soft blurred edges filling any space left over.",
+    extraParagraphs: [
+      "With Portrait or Landscape, you can also drag the photo, use the zoom slider, or tap Nebari or Apex to focus on the base or the top of the tree. Tap Save Position to keep your changes. On the Collection page, Portrait and Landscape covers fill the card, so the edges may be cropped. To see the whole tree there, choose Fit whole photo.",
+    ],
   },
   {
     title: "Logging care",
@@ -61,7 +72,18 @@ const helpSections: Array<{ title: string; body: string; extraParagraphs?: strin
   },
   {
     title: "The Care Calendar",
-    body: "The Care Calendar gives you a general month-by-month guide to typical bonsai care, based on where you live and what kinds of trees you grow. Open it from the menu, then pick your grow zone and the tree groups that match your collection, such as hardy deciduous trees, pines, junipers, or tropical trees. The calendar will show you, month by month, the kind of care those trees typically need, like watering changes, fertilizing, pruning, repotting, and wiring windows. It's a general guide, not an exact schedule for your specific trees, your own care logs and reminders are still the best record of what your trees actually need.",
+    body: "Open Care Calendar from the menu. It has three tabs: Calendar, Monthly Guide, and Roadmap. On the Calendar tab, choose your climate zone and the kinds of trees you grow, and you'll see the typical care for each month, such as watering, fertilizing, pruning, repotting, and wiring. Turn on Show advanced tasks to add techniques for experienced growers and strong, healthy trees. The timing is approximate, so always go by what your tree is actually doing. The calendar doesn't create reminders for you. To be reminded about something, plan it on the tree's page.",
+  },
+  {
+    title: "The Monthly Guide",
+    body: "The Monthly Guide is a checklist for each month of the year, covering things like watering, fertilizing, pruning, pests, and winter protection, with one main focus for the month. It opens on the current month, and you can tap any other month to look back or plan ahead. It's written for cold-winter climates, so the timing may be different where you live.",
+  },
+  {
+    title: "The Roadmap",
+    body: "The Roadmap shows the long view of growing a bonsai in four stages: Establishment, Trunk Development, Primary Branch Development, and Ramification & Refinement. Tap a stage to see what to aim for, how long it usually takes, common mistakes, and how to tell when your tree is ready to move on. Tap the picture to see the whole roadmap full screen.",
+    extraParagraphs: [
+      "The stages match the Development Stage field on each tree, and the Roadmap shows how many of your trees are at each one. Tap View my trees in this stage to see them on the Collection page. If a tree isn't being counted, edit it and set its Development Stage.",
+    ],
   },
   {
     title: "Plant Another Tree and Add Duplicate Tree",
