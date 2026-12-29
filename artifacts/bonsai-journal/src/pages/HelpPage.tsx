@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 
@@ -138,7 +139,135 @@ const helpSections: Array<{ title: string; body: string; extraParagraphs?: strin
   },
 ];
 
+const helpGroupOrder = [
+  {
+    title: "Getting started",
+    sectionTitles: [
+      "What this app is for",
+      "Adding a tree",
+      "The Species field",
+      "Plant Another Tree and Add Duplicate Tree",
+      "Installing the app on your phone or computer",
+    ],
+  },
+  {
+    title: "Your collection",
+    sectionTitles: [
+      "Your Collection page",
+      "Filtering your collection",
+      "Selecting multiple trees at once",
+      "Tags",
+      "Your stats",
+    ],
+  },
+  {
+    title: "Each tree",
+    sectionTitles: [
+      "A tree's detail page",
+      "Notes on a tree",
+      "The Care Journal",
+      "Dormancy",
+      "Archiving a tree",
+      "Deleting a tree",
+    ],
+  },
+  {
+    title: "Photos",
+    sectionTitles: [
+      "Adding a photo",
+      "Viewing your progress photos",
+      "Choosing and framing a cover photo",
+    ],
+  },
+  {
+    title: "Care and reminders",
+    sectionTitles: [
+      "Logging care",
+      "Setting reminders",
+      "Completing a scheduled task",
+      "Completing many scheduled tasks at once",
+      "Notifications",
+    ],
+  },
+  {
+    title: "Care guides",
+    sectionTitles: ["The Care Calendar", "The Monthly Guide", "The Roadmap"],
+  },
+  {
+    title: "Updates and feedback",
+    sectionTitles: ["Updates and closing the app", "If something looks off"],
+  },
+];
+
+const sectionsByTitle = new Map(helpSections.map((section) => [section.title, section]));
+const helpGroups = helpGroupOrder.map((group) => ({
+  ...group,
+  sections: group.sectionTitles.map((title) => sectionsByTitle.get(title)!),
+}));
+
+function getSectionId(title: string) {
+  return title.toLowerCase().replaceAll("'", "").replaceAll(" ", "-");
+}
+
 export default function HelpPage() {
+  const contentsRef = useRef<HTMLDivElement>(null);
+  const [isWideScreen, setIsWideScreen] = useState(
+    () => typeof window !== "undefined" && window.innerWidth >= 640,
+  );
+  const [showContentsButton, setShowContentsButton] = useState(false);
+
+  useEffect(() => {
+    const updateViewport = () => setIsWideScreen(window.innerWidth >= 640);
+    window.addEventListener("resize", updateViewport);
+    return () => window.removeEventListener("resize", updateViewport);
+  }, []);
+
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (!hash) return;
+
+    let targetId = hash;
+    try {
+      targetId = decodeURIComponent(hash);
+    } catch {
+      // Use the raw fragment if it is not valid URI encoding.
+    }
+    const target = document.getElementById(targetId);
+    if (!target) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      target.scrollIntoView({ block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    const contents = contentsRef.current;
+    if (!contents) return;
+
+    const updateButtonVisibility = () => {
+      setShowContentsButton(contents.getBoundingClientRect().bottom <= 0);
+    };
+
+    if (typeof IntersectionObserver !== "undefined") {
+      const observer = new IntersectionObserver(([entry]) => {
+        setShowContentsButton(
+          !entry.isIntersecting && entry.boundingClientRect.bottom <= 0,
+        );
+      });
+      observer.observe(contents);
+      return () => observer.disconnect();
+    }
+
+    window.addEventListener("scroll", updateButtonVisibility, { passive: true });
+    window.addEventListener("resize", updateButtonVisibility);
+    updateButtonVisibility();
+    return () => {
+      window.removeEventListener("scroll", updateButtonVisibility);
+      window.removeEventListener("resize", updateButtonVisibility);
+    };
+  }, []);
+
   return (
     <div className="space-y-8 pb-12 animate-in fade-in duration-500">
       <Link href="/">
@@ -155,25 +284,92 @@ export default function HelpPage() {
       <div className="max-w-3xl">
         <h1 className="text-3xl font-serif text-foreground">Help</h1>
 
-        <div className="mt-8 divide-y divide-border">
-          {helpSections.map((section) => (
-            <section
-              key={section.title}
-              className="space-y-3 py-6 first:pt-0 last:pb-0"
-            >
-              <h2 className="text-xl font-serif text-foreground">
-                {section.title}
-              </h2>
-              <p className="text-muted-foreground leading-7">
-                {section.body}
-              </p>
-              {section.extraParagraphs?.map((paragraph) => (
-                <p key={paragraph} className="text-muted-foreground leading-7">{paragraph}</p>
+        <div
+          ref={contentsRef}
+          id="help-contents"
+          style={{ scrollMarginTop: "calc(env(safe-area-inset-top) + 6rem)" }}
+          className="mt-8 mb-10 rounded-xl border border-border/60 bg-card p-4 text-foreground shadow-sm sm:p-5"
+        >
+          <h2 className="mb-4 text-xl font-serif text-foreground">Contents</h2>
+          <nav aria-label="Help contents">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+              {helpGroups.map((group) => (
+                <details
+                  key={group.title}
+                  open={isWideScreen}
+                  className="min-w-0 rounded-lg border border-border/60 bg-background/50 px-3"
+                >
+                  <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    {group.title}
+                  </summary>
+                  <ul className="pb-2">
+                    {group.sections.map((section) => {
+                      const id = getSectionId(section.title);
+                      return (
+                        <li key={section.title}>
+                          <a
+                            href={`#${id}`}
+                            className="flex min-h-11 items-center rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {section.title}
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
               ))}
-            </section>
+            </div>
+          </nav>
+        </div>
+
+        <div className="space-y-8">
+          {helpGroups.map((group) => (
+            <div key={group.title} className="space-y-3">
+              <h2
+                data-testid="help-page-group-title"
+                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              >
+                {group.title}
+              </h2>
+              <div className="divide-y divide-border">
+                {group.sections.map((section) => {
+                  const id = getSectionId(section.title);
+                  return (
+                    <section
+                      key={section.title}
+                      id={id}
+                      style={{ scrollMarginTop: "calc(env(safe-area-inset-top) + 6rem)" }}
+                      className="space-y-3 py-6 first:pt-0 last:pb-0"
+                    >
+                      <h3 className="text-xl font-serif text-foreground">
+                        {section.title}
+                      </h3>
+                      <p className="text-muted-foreground leading-7">
+                        {section.body}
+                      </p>
+                      {section.extraParagraphs?.map((paragraph) => (
+                        <p key={paragraph} className="text-muted-foreground leading-7">
+                          {paragraph}
+                        </p>
+                      ))}
+                    </section>
+                  );
+                })}
+              </div>
+            </div>
           ))}
         </div>
       </div>
+
+      {showContentsButton && (
+        <a
+          href="#help-contents"
+          className="fixed bottom-4 left-4 z-40 inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground shadow-lg transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Contents
+        </a>
+      )}
     </div>
   );
 }
