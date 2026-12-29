@@ -9,7 +9,7 @@ const helpSections: Array<{ title: string; body: string; extraParagraphs?: strin
   },
   {
     title: "Your Collection page",
-    body: "This is your home base, a grid of all your trees. Each card shows a cover photo and the tree's basic info. Tap a tree card to open its full detail page.",
+    body: "This is your home base, a grid of all your trees. Each card shows a cover photo and the tree's basic info. Tap a card to open that tree's page. Use the search box to find a tree by name, species, or tag. If you have tasks coming up, the Upcoming Care box appears at the top. To come back to this Help page, tap the question mark near the top of the Collection page.",
   },
   {
     title: "Filtering your collection",
@@ -17,7 +17,7 @@ const helpSections: Array<{ title: string; body: string; extraParagraphs?: strin
   },
   {
     title: "Selecting multiple trees at once",
-    body: "You can select more than one tree on the Collection page and apply care or a plan to all of them together, handy when a group of trees got the same treatment, like a round of feeding or moving a batch indoors for winter. Switch into selection mode, tap each tree you want to include, then choose Log Care or Plan from the selection toolbar. Fill it in once, and it applies to every tree you selected. You can also begin or end dormancy for all the selected trees at once, as described in Dormancy. Plans made this way are one time tasks. When they come due, you can finish many of them together from the Upcoming Care box, as described in Completing many scheduled tasks at once.",
+    body: "You can select more than one tree on the Collection page and apply care or a plan to all of them together, handy when a group of trees got the same treatment, like a round of feeding or moving a batch indoors for winter. Switch into selection mode, tap each tree you want to include, then choose Log Care or Schedule Care from the selection toolbar. Fill it in once, and it applies to every tree you selected. You can also begin or end dormancy for all the selected trees at once, as described in Dormancy. Plans made this way are one time tasks. When they come due, you can finish many of them together from the Upcoming Care box, as described in Completing many scheduled tasks at once. To look through just the trees you picked, tap View, then use Previous and Next to move between them.",
   },
   {
     title: "Adding a tree",
@@ -29,7 +29,15 @@ const helpSections: Array<{ title: string; body: string; extraParagraphs?: strin
   },
   {
     title: "A tree's detail page",
-    body: "This is where you manage one tree. From here you can edit any of its info, set a cover photo, add photos to track its progress, log care, set reminders, and see a running journal of everything that's happened to the tree, newest first.",
+    body: "This is where you manage one tree. You can edit its info, add photos, log care, set reminders, and see its full history. Previous and Next at the top move you to the next tree in your collection, and they follow any filters you have on.",
+  },
+  {
+    title: "Notes on a tree",
+    body: "Use the Notes field for anything worth remembering, such as where a tree came from or your plans for it. To add notes for the first time, tap Edit on the tree's page. After that, tap the expand icon on the Notes panel to read them full screen, and tap the pencil there to edit them.",
+  },
+  {
+    title: "The Care Journal",
+    body: "The Care Journal on each tree's page keeps everything you've done and planned. Use All, Completed, and Planned to choose what you see, or tap the expand icon to open it full screen. Tap the pencil on an entry to fix it, or the bin to delete it. If you logged something by mistake that still needs doing, tap its pencil and choose Return to planned. When you change a tree's health status, the journal records it for you. If the change happened earlier, tap the date on that entry to correct it.",
   },
   {
     title: "Adding a photo",
@@ -102,16 +110,31 @@ const helpSections: Array<{ title: string; body: string; extraParagraphs?: strin
     body: "Not every tree makes it, and some move on to a new home. Archiving lets you keep the full record of a tree while moving it out of your everyday collection. Open the tree, tap Archive, set the date, and if you like, pick a reason, such as Died, Failed seedling, Failed cutting, Failed layer, Failed graft, Gave away or sold, or Other, and add a note about what happened. Before you confirm, the app tells you how many planned reminders the tree has, because archiving removes them. Everything else stays: care history, photos, and notes, and the journal gets an Archived entry listing the plans that were removed. An archived tree no longer appears on the Collection page, in Upcoming Care, in your daily notification, or in your collection stats. To see archived trees, open Archive from the menu, and tap Open on any tree to view its full record. The Stats page also shows an Archive summary by year and by reason. If a tree comes back to life, or a sale falls through, open it and tap Restore. It returns to your collection with all its history, but its old reminders do not come back, so set new ones if you need them.",
   },
   {
+    title: "Deleting a tree",
+    body: "Deleting a tree permanently removes it along with its care history, reminders, and photos, and it can't be undone. If a tree has died or moved on, archive it instead, so you keep its record.",
+  },
+  {
     title: "Tags",
     body: "Tags are yours to define, there's no fixed list. Assign any label that makes sense to you, like yamadori, workshop 2026, or sold, so you can quickly find or group trees later using words that actually mean something to you, not just the built-in fields like stage or status. To add a tag, open a tree's info when adding or editing it and type the tag into the tags field, you can add as many as you like to a single tree. To filter by tag, use the tag filter on the Collection page the same way you'd filter by climate or stage: pick one or more tags, and choose whether to show only trees with those tags or hide them.",
+  },
+  {
+    title: "Your stats",
+    body: "Open Stats from the menu for an overview of your collection: how many trees you have, their climates and foliage types, their health, and the trees you added most recently. Archived trees are summarized separately.",
   },
   {
     title: "Installing the app on your phone or computer",
     body: "Bonsai Journal can be installed like an app right from your web browser, no app store needed. On an iPhone or iPad, open the app in Safari, it has to be Safari and not Chrome, then tap the Share button, scroll down and tap Add to Home Screen, then tap Add. It'll show up on your home screen and open full screen like a regular app. On an Android phone, open the app in Chrome, tap the three dot menu, tap Install app or Add to Home screen, and confirm. On a computer using Chrome or Edge, look for an install icon in the address bar, a small monitor with a downward arrow or a plus sign, click it, then click Install, and it'll open in its own window that you can pin to your taskbar or dock. Once installed this way, it works the same as visiting it in the browser, same data, same login, just quicker to get to.",
   },
   {
+    title: "Updates and closing the app",
+    body: "When a new version of Bonsai Journal is ready, you'll see a message saying a new version is available. Save anything you're working on, then tap Reload.",
+    extraParagraphs: [
+      "On a computer, if you close the installed app's window while a photo or another full-screen view is open, you'll be asked to confirm first. The message may mention unsaved changes, even if there aren't any. To go back to the app, choose Cancel, then use the Close or X button inside the app to close just that view.",
+    ],
+  },
+  {
     title: "If something looks off",
-    body: "If a photo or field looks wrong or missing, try refreshing the page first. If it's still off, note what you saw and when, that's the fastest way to get it fixed.",
+    body: "If a photo or field looks wrong or missing, try refreshing the page first. If it's still off, or you have an idea to make the app better, tap the green message button in the bottom corner, choose Bug, Idea, or Other, and tell us what you saw. Every message helps.",
   },
 ];
 
