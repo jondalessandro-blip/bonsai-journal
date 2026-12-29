@@ -13,7 +13,7 @@ const helpSections: Array<{ title: string; body: string; extraParagraphs?: strin
   },
   {
     title: "Filtering your collection",
-    body: "Use the filter options above the grid to narrow things down by climate, foliage type, growth stage, health status, dormancy, or your own tags. Tap a filter to open its list of options, and choose whether you want to include only trees that match, or exclude trees that match, so you can show only trees in Development stage, or hide everything tagged sold. You can combine filters, and they'll narrow the list together. Your filters stay active as you move between trees and when you come back to the Collection page. The Dormancy filter works a little differently, just choose Dormant, Active, or All.",
+    body: "Use the filter options above the grid to narrow things down by climate, foliage type, growth stage, health status, dormancy, or your own tags. Tap a filter to open its list of options, and choose whether you want to include only trees that match, or exclude trees that match, so you can show only trees in the Trunk Development stage, or hide everything tagged sold. You can combine filters, and they'll narrow the list together. Your filters stay active as you move between trees and when you come back to the Collection page. The Dormancy filter works a little differently, just choose Dormant, Active, or All.",
   },
   {
     title: "Selecting multiple trees at once",
@@ -60,7 +60,7 @@ const helpSections: Array<{ title: string; body: string; extraParagraphs?: strin
   },
   {
     title: "Setting reminders",
-    body: "Reminders let you flag something to do in the future, like checking for pests in two weeks. Set a one-time reminder for something that only needs doing once, or make it recurring, such as watering every day or fertilizing every two weeks, and choose months to skip when the tree goes dormant for part of the year. They'll show up in the journal so you don't forget. You can also plan a one time task for several trees at once by selecting them on the Collection page. Recurring plans are set up one tree at a time, so open the tree and set it there.",
+    body: "Reminders let you flag something to do in the future, like checking for pests in two weeks. To set one, open the tree and tap Plan in the Care Journal. Set a one-time reminder for something that only needs doing once, or make it recurring, such as watering every day or fertilizing every two weeks, and choose months to skip when the tree goes dormant for part of the year. They'll show up in the journal so you don't forget. You can also plan a one time task for several trees at once by selecting them on the Collection page. Recurring plans are set up one tree at a time, so open the tree and set it there.",
   },
   {
     title: "Notifications",
