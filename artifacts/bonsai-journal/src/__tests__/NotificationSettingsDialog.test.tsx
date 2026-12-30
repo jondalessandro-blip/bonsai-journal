@@ -15,6 +15,10 @@ vi.mock("@workspace/api-client-react", () => ({
   sendTestNotification: vi.fn(),
 }));
 
+vi.mock("@clerk/react", () => ({
+  useUser: () => ({ user: { id: "test-user" } }),
+}));
+
 const mockedDelete = vi.mocked(deleteNotificationSubscription);
 const mockedGetKey = vi.mocked(getNotificationPublicKey);
 const mockedSave = vi.mocked(saveNotificationSubscription);

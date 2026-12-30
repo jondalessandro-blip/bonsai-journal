@@ -66,6 +66,9 @@ const helpSections: Array<{ title: string; body: string; extraParagraphs?: strin
   {
     title: "Notifications",
     body: "Bonsai Journal can send you one notification each morning, around 8am Eastern time, telling you how many care tasks are due today and how many are overdue. If nothing is due, nothing is sent. An overdue task keeps being counted every day until you complete it or skip it, so the way to clear it is to deal with it. To turn notifications on, tap Notifications at the top of the screen, switch on Daily care notification on this device, and choose Allow when your browser asks. The setting is per device, so turn it on for each phone or computer where you want them, and turn it off the same way. Once it's on, tap Send test notification to check it's working, the test goes to every device you've turned on. On an iPhone or iPad, notifications only work from the installed app, so add Bonsai Journal to your Home Screen from Safari first, as described in Installing the app on your phone or computer, then open it from there and turn notifications on. On a Mac, if the test doesn't appear, open System Settings, go to Notifications, make sure every Google Chrome entry in the list is allowed, then quit Chrome completely and reopen it. Also check that Do Not Disturb or a Focus mode isn't on. If you chose Block by mistake, allow notifications for Bonsai Journal in your browser or device settings, then come back and switch it on.",
+    extraParagraphs: [
+      "Clearing your browsing data or reinstalling the app turns notifications off on that device, so switch them back on afterwards.",
+    ],
   },
   {
     title: "Completing a scheduled task",

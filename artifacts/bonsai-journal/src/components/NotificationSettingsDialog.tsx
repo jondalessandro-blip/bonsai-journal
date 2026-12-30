@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useUser } from "@clerk/react";
 import {
   deleteNotificationSubscription,
   getNotificationPublicKey,
@@ -16,13 +17,17 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import {
+  clearNotificationOffDismissal,
+  dismissNotificationOffBanner,
+} from "@/lib/notificationOffDismissal";
 
 interface NotificationSettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-function supportsPushNotifications(): boolean {
+export function supportsPushNotifications(): boolean {
   return (
     typeof window !== "undefined" &&
     typeof navigator !== "undefined" &&
@@ -91,6 +96,7 @@ export function NotificationSettingsDialog({
   open,
   onOpenChange,
 }: NotificationSettingsDialogProps) {
+  const { user } = useUser();
   const [enabled, setEnabled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [pending, setPending] = useState(false);
@@ -179,6 +185,7 @@ export function NotificationSettingsDialog({
         applicationServerKey: decodeVapidKey(publicKey),
       });
       await saveNotificationSubscription(subscriptionInput(subscription));
+      if (user?.id) clearNotificationOffDismissal(user.id);
       setEnabled(true);
     } catch {
       if (subscription) {
@@ -196,6 +203,7 @@ export function NotificationSettingsDialog({
   }
 
   async function turnOffNotifications() {
+    if (user?.id) dismissNotificationOffBanner(user.id);
     setPending(true);
     setMessage(null);
     try {

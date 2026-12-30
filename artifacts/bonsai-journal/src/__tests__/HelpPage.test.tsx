@@ -67,6 +67,16 @@ const toSectionId = (title: string) =>
   title.toLowerCase().replaceAll("'", "").replaceAll(" ", "-");
 
 describe("HelpPage", () => {
+  it("explains that clearing data or reinstalling turns notifications off", () => {
+    render(<HelpPage />);
+
+    expect(
+      screen.getByText(
+        "Clearing your browsing data or reinstalling the app turns notifications off on that device, so switch them back on afterwards.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("shows every section once and matches the requested group order", () => {
     render(<HelpPage />);
 
