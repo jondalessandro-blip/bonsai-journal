@@ -80,38 +80,42 @@ export function NotificationsOffBanner() {
     setVisible(false);
   }
 
-  if (!visible) return null;
-
   return (
-    <section
-      aria-label="Notifications are off"
-      className="mb-4 flex flex-col gap-3 rounded-xl border border-border/60 bg-card p-3 text-card-foreground shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-4"
-      data-testid="notifications-off-banner"
-    >
-      <p className="text-sm font-medium leading-5">
-        Notifications are off on this device.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          data-testid="button-turn-notifications-back-on"
-          size="sm"
-          onClick={() => setSettingsOpen(true)}
+    <>
+      {visible && (
+        <section
+          aria-label="Notifications are off"
+          className="mb-4 flex flex-col gap-3 rounded-xl border border-border/60 bg-card p-3 text-card-foreground shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-4"
+          data-testid="notifications-off-banner"
         >
-          Turn back on
-        </Button>
-        <Button
-          data-testid="button-dismiss-notifications-off"
-          size="sm"
-          variant="outline"
-          onClick={handleDismiss}
-        >
-          Not now
-        </Button>
-      </div>
-      <NotificationSettingsDialog
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-      />
-    </section>
+          <p className="text-sm font-medium leading-5">
+            Notifications are off on this device.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              data-testid="button-turn-notifications-back-on"
+              size="sm"
+              onClick={() => setSettingsOpen(true)}
+            >
+              Turn back on
+            </Button>
+            <Button
+              data-testid="button-dismiss-notifications-off"
+              size="sm"
+              variant="outline"
+              onClick={handleDismiss}
+            >
+              Not now
+            </Button>
+          </div>
+        </section>
+      )}
+      {userId && (
+        <NotificationSettingsDialog
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+        />
+      )}
+    </>
   );
 }

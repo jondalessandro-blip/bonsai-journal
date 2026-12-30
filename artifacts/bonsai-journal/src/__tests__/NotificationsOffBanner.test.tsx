@@ -207,6 +207,9 @@ describe("NotificationsOffBanner", () => {
     await waitFor(() =>
       expect(screen.queryByTestId("notifications-off-banner")).toBeNull(),
     );
+    expect(
+      await screen.findByRole("button", { name: "Send test notification" }),
+    ).toBeInTheDocument();
     expect(requestPermission).toHaveBeenCalledOnce();
     expect(subscribe).toHaveBeenCalledOnce();
   });
